@@ -55,10 +55,10 @@ window.VC_HELP = {
     s: ['Enter reactions in stock (or ordered).', 'Enter runs per day, working days per week, controls per run and average samples per run.', 'Add replicates and an extra % for repeats / failed runs.', 'Optionally enter the fewest and most samples per run to see best and worst cases.', 'Read how many days / weeks the stock will last.', 'Use “How much to order” with the number of days you want it to last (and kit size if you know it).'],
     k: ['Use realistic extra % — repeats are easy to forget.'] },
 
-  'altona-am16-order': { t: 'AM16 Kit Order',
-    w: 'Calculates what to order for the Altona AM16 assays.',
-    s: ['Enter total samples required and assays per sample.', 'Enter average and maximum samples per run and PCR controls per assay per run.', 'Add a safety margin (%).', 'Read the order list and use Copy order list or Print.', 'Open “Consumption per run” to change the kit defaults, or Reset to defaults.'],
-    k: ['Check the reactions per Master A / B tube against your current kit insert.'] },
+  'altona-am16-order': { t: 'Kit / Instrument Order',
+    w: 'Works out the consumables and packs to order for any instrument or kit (AM16 is built in). Add your own instrument lists, like Custom Master Mix.',
+    s: ['Choose the instrument / kit from the dropdown at the top.', 'Enter total samples, assays per sample, average samples per run and the maximum per run.', 'Choose the controls used per assay per run and a safety margin (%).', 'Read the order table: needed, with margin, pack size and packs to order. “Saved if full runs” shows what you save by filling runs.', 'Use Copy order list or Print.', '+ New creates your own list: open “Edit this list”, add categories and consumables with a description, per run / per sample / per assay-run quantities and pack size.', 'Use a Rule for plates (1 per 96 reactions) or tubes (1 per N reactions) that depend on reaction count.', 'Enter your name in “Added by”, so colleagues can see who made the list.'],
+    k: ['Lists sync inside your department when you are signed in.', 'Tick “Estimate” on items whose quantity you are not sure about.', 'Duplicate an existing list to make a variation quickly.'] },
 
   'altona-mastermix': { t: 'Master Mix Prep (Altona)',
     w: 'Volumes of Master A and Master B for a number of reactions.',
