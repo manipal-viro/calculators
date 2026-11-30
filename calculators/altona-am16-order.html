@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>AltoStar AM16 Consumables Order — Viro Calculator</title>
+  <title>Kit / Instrument Order — Viro Calculator</title>
   <link rel="manifest" href="../manifest.json" />
   <link rel="icon" href="../icons/favicon-48.png" type="image/png" sizes="48x48" />
   <link rel="icon" href="../icons/icon-192.png" type="image/png" sizes="192x192" />
@@ -21,21 +21,43 @@
     .cat td { background: var(--accent-soft); color: var(--accent-dark); font-weight: 800; font-size: .75rem; text-transform: uppercase; letter-spacing: .5px; }
     .est { color: #b45309; font-weight: 800; font-size: .7rem; }
     .num { text-align: right; font-variant-numeric: tabular-nums; }
-    .adv input { width: 78px; padding: 6px; text-align: right; }
     .order b { font-size: 1.05rem; color: var(--accent-dark); }
     .save { color: #166534; font-weight: 800; }
-    @media (max-width: 720px) { .tbl-wrap { overflow-x: auto; } .tbl { min-width: 640px; } }
+    .pick { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; margin-bottom: 10px; }
+    .pick .field { flex: 1 1 260px; margin: 0; }
+    .co { display: grid; grid-template-columns: minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) 36px; gap: 6px; margin-bottom: 6px; align-items: center; }
+    .ct { border: 1px solid var(--border, #dbe6f1); border-radius: 12px; padding: 10px; margin: 10px 0; }
+    .ct > .ch { display: grid; grid-template-columns: minmax(0,1fr) 36px; gap: 6px; margin-bottom: 8px; }
+    .ct > .ch input { font-weight: 800; }
+    .it { border: 1px solid var(--border, #dbe6f1); border-radius: 10px; padding: 8px; margin-bottom: 8px; background: #fff; display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 6px; }
+    .it .w2 { grid-column: span 2; } .it .w4 { grid-column: 1 / -1; }
+    .it label { font-size: .68rem; font-weight: 800; color: var(--muted); text-transform: uppercase; display: block; margin-bottom: 2px; }
+    .it input, .it select { width: 100%; min-width: 0; padding: 6px 8px; }
+    .it .ck { display: flex; align-items: center; gap: 6px; font-size: .8rem; text-transform: none; }
+    .it .ck input { width: auto; }
+    .xbtn { padding: 6px; }
+    @media (max-width: 720px) { .tbl-wrap { overflow-x: auto; } .tbl { min-width: 640px; } .it { grid-template-columns: repeat(2, minmax(0,1fr)); } .it .w2 { grid-column: 1 / -1; } }
     @media print { .no-print-x { display: none !important; } }
   </style>
   <script src="../js/common.js" defer></script>
+  <script src="../js/auth.js" defer></script>
 </head>
 <body data-theme="mastermix">
   <div class="container mid">
     <a href="../index.html" class="back-link">← Back to Viro Calculator</a>
     <div class="page-head">
       <img src="../icons/icon-192.png" alt="" />
-      <div class="titles"><h1>Viro Calculator</h1><span class="page-chip">AltoStar AM16 — Consumables Order</span></div>
+      <div class="titles"><h1>Viro Calculator</h1><span class="page-chip">Kit / Instrument — Consumables Order</span></div>
     </div>
+
+    <div class="no-print-x" style="margin-bottom:10px"><span class="sync" id="sync">Saved on this device</span></div>
+    <div class="pick no-print-x">
+      <div class="field"><label for="pSel">Instrument / kit</label><select id="pSel"></select></div>
+      <button type="button" class="secondary" id="pNew">+ New</button>
+      <button type="button" class="secondary" id="pDup">Duplicate</button>
+      <button type="button" class="secondary" id="pDel" style="color:#991b1b;border-color:#fca5a5">Delete</button>
+    </div>
+    <div class="hint" id="meta" style="margin-bottom:10px"></div>
 
     <div class="row no-print-x">
       <div class="field"><label for="samples">Total samples required</label><input type="number" id="samples" min="1" step="1" inputmode="numeric" placeholder="e.g. 480" /></div>
@@ -43,116 +65,208 @@
       <div class="field"><label for="avg">Average samples per run</label><input type="number" id="avg" min="1" step="1" inputmode="numeric" placeholder="e.g. 16" /></div>
     </div>
     <div class="row no-print-x">
-      <div class="field"><label for="max">Max samples per run</label><input type="number" id="max" min="1" step="1" inputmode="numeric" value="48" /></div>
-      <div class="field"><label for="ctl">PCR controls per assay per run</label><select id="ctl"><option value="5">Quantitative: QS1–QS4 + NTC (5)</option><option value="2">Qualitative: QS4 + NTC (2)</option></select></div>
+      <div class="field"><label for="max">Max samples per run</label><input type="number" id="max" min="1" step="1" inputmode="numeric" /></div>
+      <div class="field"><label for="ctl">Controls per assay per run</label><select id="ctl"></select></div>
       <div class="field"><label for="mrg">Safety margin (%)</label><input type="number" id="mrg" min="0" step="any" inputmode="decimal" value="10" /></div>
     </div>
 
     <div class="tiles" id="tiles"></div>
     <div class="note" id="warn" style="display:none"></div>
 
-    <h2>What to order</h2>
+    <h2 id="oTitle">What to order</h2>
     <div class="tbl-wrap"><table class="tbl order" id="tbl"></table></div>
     <div class="action-row no-print-x"><button type="button" class="secondary" id="cpy">Copy order list</button><button type="button" class="secondary" onclick="window.print()">Print</button></div>
 
-    <details class="adv no-print-x">
-      <summary>Consumption per run (edit)</summary>
-      <p class="hint">Needed = runs × per run + samples × per sample + runs × assays × per assay-run. Items marked <span class="est">estimate</span> are not stated in the Altona insert — replace them with the numbers shown by AltoStar Connect for your own run set-up. Edited values are remembered on this device.</p>
-      <div class="field" style="max-width:260px"><label for="rpt">Reactions per Master A / B tube</label><input type="number" id="rpt" min="1" step="1" inputmode="numeric" value="12" /></div>
-      <div class="tbl-wrap"><table class="tbl" id="adv"></table></div>
-      <div class="action-row"><button type="button" class="secondary" id="rst">Reset to defaults</button></div>
+    <details class="no-print-x" id="editor" style="margin-top:16px">
+      <summary>Edit this list — consumables, descriptions, pack sizes</summary>
+      <div class="row" style="margin-top:10px">
+        <div class="field"><label for="eName">Instrument / kit name</label><input type="text" id="eName" placeholder="e.g. AltoStar AM16, QIAsymphony, Applied Biosystems 7500" /></div>
+        <div class="field"><label for="eBy">Added by (person name)</label><input type="text" id="eBy" placeholder="Name of person adding this list" autocomplete="name" /></div>
+      </div>
+      <div class="row">
+        <div class="field"><label for="eMax">Default max samples per run</label><input type="number" id="eMax" min="1" step="1" inputmode="numeric" /></div>
+        <div class="field"><label for="eRpt">Reactions per reagent tube (for “tube” items)</label><input type="number" id="eRpt" min="1" step="1" inputmode="numeric" /></div>
+      </div>
+      <p class="hint">Controls options (shown in the “Controls per assay per run” list):</p>
+      <div class="co hint" style="font-size:.7rem;font-weight:800;text-transform:uppercase"><span>Label</span><span>Controls</span><span>Std. caps</span><span></span></div>
+      <div id="eCo"></div>
+      <button type="button" class="secondary" id="coAdd">+ Add controls option</button>
+
+      <p class="hint" style="margin-top:16px">Consumables. Needed = runs × per run + samples × per sample + runs × assays × per assay-run. Pick a rule for plates and tubes that depend on the number of reactions.</p>
+      <div id="eCat"></div>
+      <button type="button" class="secondary" id="catAdd">+ Add category</button>
+      <div class="action-row"><button type="button" class="secondary" id="rst" style="display:none">Reset AM16 to defaults</button></div>
     </details>
 
-    <div class="version-tag">Viro Calculator • v5.2</div>
+    <div class="version-tag">Viro Calculator • v5.8</div>
   </div>
 
   <script>
   window.addEventListener('DOMContentLoaded', () => {
-    const { $, esc, fmt } = VC, KEY = 'viro_am16';
-    // k: special rule  |  e: estimate (not in insert)  |  r/s/a: per run / per sample / per assay-run  |  p: pack size
-    const ITEMS = [
-      ['Purification & Liquid Handling', [
-        { n: 'Processing Plate', d: 'Fully-skirted, barcoded 96 deep-well plate', r: 1, p: 50 },
-        { n: 'Eluate Plate', d: 'Semi-skirted, barcoded 96 multi-well plate', r: 1, p: 50 },
-        { n: 'Eluate Plate Sealing Foil', d: 'Sealing foil for eluate plate', r: 1, p: 100 },
-        { n: '1000 µl CO-RE Tips', d: 'Filter tips for large sample and buffer volumes', s: 1, p: 3840, e: 1 },
-        { n: '300 µl CO-RE Tips', d: 'Filter tips for small volumes and reagent transfers', s: 2, p: 5760, e: 1 },
-        { n: 'Container Re-Sealing Foil', d: 'Re-sealing foil for Lysis and Wash Buffer containers', r: 1, p: 120, e: 1 },
-        { n: 'Waste Bag', d: 'Autoclavable sterile bag for system waste', r: 1, p: 500 } ]],
-      ['Sample & Micro Tubes', [
-        { n: 'Sample Tube', d: '7 ml sample tube with cap (82 x 13 mm)', s: 1, p: 1000 },
-        { n: 'Sample Tube Cap', d: 'Ribbed plug for sample tubes', s: 1, p: 2500 },
-        { n: '2 ml Tube', d: 'Polypropylene 2 ml micro tube', p: 500 },
-        { n: 'Dymo Labels', d: 'Durable polypropylene labels for barcode printer', s: 1, p: 1000 } ]],
-      ['Core Purification Reagents', [
-        { n: 'AltoStar Purification Kit 1.5', d: 'Silica-coated magnetic bead kit (Box 1 & Box 2) — rxns', s: 1, p: 1152, e: 1 },
-        { n: 'AltoStar Internal Control 1.5', d: 'Universal internal control — pack size is kit dependent', s: 1, p: 0, e: 1 } ]],
-      ['Downstream PCR Setup', [
-        { n: 'PCR Plate', d: 'Semi-skirted, barcoded 96 multi-well plate (white wells)', k: 'plate', p: 25 },
-        { n: 'PCR Plate Sealing Foil', d: 'Sealing foil for PCR plate', k: 'plate', p: 100 },
-        { n: 'Pooling Tube', d: 'Barcoded tube for pooling PCR reagents (1 per assay per run)', a: 1, p: 100 },
-        { n: 'Screw Cap - Red', d: 'QS1–QS4 (and Positive Control)', k: 'red', p: 500 },
-        { n: 'Screw Cap - Blue', d: 'Master A (1 per tube)', k: 'tube', p: 500 },
-        { n: 'Screw Cap - Orange', d: 'Positive Control', a: 0, p: 500 },
-        { n: 'Screw Cap - Purple', d: 'Master B (1 per tube)', k: 'tube', p: 500 },
-        { n: 'Screw Cap - White', d: 'NTC (1 per assay per run)', a: 1, p: 500 } ]]
-    ];
-    const FLAT = ITEMS.flatMap(([, l]) => l);
-    const DEF = FLAT.map(i => ({ r: i.r || 0, s: i.s || 0, a: i.a || 0, p: i.p || 0 }));
-    const S = Object.assign({ samples: '', assays: 1, avg: '', max: 48, ctl: 5, mrg: 10, rpt: 12, it: DEF.map(x => ({ ...x })) }, VC.store.get(KEY, {}));
-    if (!S.it || S.it.length !== FLAT.length) S.it = DEF.map(x => ({ ...x }));
-    const F = ['samples', 'assays', 'avg', 'max', 'ctl', 'mrg', 'rpt'];
-    F.forEach(id => $(id).value = S[id]);
+    const { $, esc, fmt } = VC, KEY = 'viro_order_lists', DEV = (VC.store.get('viro_dev', null) || (() => { const d = Math.random().toString(36).slice(2); VC.store.set('viro_dev', d); return d; })());
+    const uid = () => 'o' + Math.random().toString(36).slice(2, 8);
+    const me = () => (window.VCAuth && VCAuth.state.user ? VCAuth.who() : '') || VC.store.get('viro_user_name', '') || 'Unknown';
+    const fdt = ms => ms ? new Date(ms).toLocaleString(undefined, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+    const n = v => { const x = parseFloat(v); return isNaN(x) ? 0 : x; };
+    // k: '' manual | 'plate' 1 per 96 reactions | 'red' assays x std caps | 'tube' 1 per N reactions ; e: estimate
+    const AM16 = () => ({ id: 'am16', name: 'AltoStar AM16', by: 'Built-in', at: 0, defMax: 48, rpt: 12,
+      co: [{ l: 'Quantitative: QS1–QS4 + NTC (5)', n: 5, qs: 4 }, { l: 'Qualitative: QS4 + NTC (2)', n: 2, qs: 1 }],
+      cats: [
+        { n: 'Purification & Liquid Handling', it: [
+          { n: 'Processing Plate', d: 'Fully-skirted, barcoded 96 deep-well plate', r: 1, p: 50 },
+          { n: 'Eluate Plate', d: 'Semi-skirted, barcoded 96 multi-well plate', r: 1, p: 50 },
+          { n: 'Eluate Plate Sealing Foil', d: 'Sealing foil for eluate plate', r: 1, p: 100 },
+          { n: '1000 µl CO-RE Tips', d: 'Filter tips for large sample and buffer volumes', s: 1, p: 3840, e: 1 },
+          { n: '300 µl CO-RE Tips', d: 'Filter tips for small volumes and reagent transfers', s: 2, p: 5760, e: 1 },
+          { n: 'Container Re-Sealing Foil', d: 'Re-sealing foil for Lysis and Wash Buffer containers', r: 1, p: 120, e: 1 },
+          { n: 'Waste Bag', d: 'Autoclavable sterile bag for system waste', r: 1, p: 500 } ] },
+        { n: 'Sample & Micro Tubes', it: [
+          { n: 'Sample Tube', d: '7 ml sample tube with cap (82 x 13 mm)', s: 1, p: 1000 },
+          { n: 'Sample Tube Cap', d: 'Ribbed plug for sample tubes', s: 1, p: 2500 },
+          { n: '2 ml Tube', d: 'Polypropylene 2 ml micro tube', p: 500 },
+          { n: 'Dymo Labels', d: 'Durable polypropylene labels for barcode printer', s: 1, p: 1000 } ] },
+        { n: 'Core Purification Reagents', it: [
+          { n: 'AltoStar Purification Kit 1.5', d: 'Silica-coated magnetic bead kit (Box 1 & Box 2) — rxns', s: 1, p: 1152, e: 1 },
+          { n: 'AltoStar Internal Control 1.5', d: 'Universal internal control — pack size is kit dependent', s: 1, p: 0, e: 1 } ] },
+        { n: 'Downstream PCR Setup', it: [
+          { n: 'PCR Plate', d: 'Semi-skirted, barcoded 96 multi-well plate (white wells)', k: 'plate', p: 25 },
+          { n: 'PCR Plate Sealing Foil', d: 'Sealing foil for PCR plate', k: 'plate', p: 100 },
+          { n: 'Pooling Tube', d: 'Barcoded tube for pooling PCR reagents (1 per assay per run)', a: 1, p: 100 },
+          { n: 'Screw Cap - Red', d: 'QS1–QS4 (and Positive Control)', k: 'red', p: 500 },
+          { n: 'Screw Cap - Blue', d: 'Master A (1 per tube)', k: 'tube', p: 500 },
+          { n: 'Screw Cap - Orange', d: 'Positive Control', p: 500 },
+          { n: 'Screw Cap - Purple', d: 'Master B (1 per tube)', k: 'tube', p: 500 },
+          { n: 'Screw Cap - White', d: 'NTC (1 per assay per run)', a: 1, p: 500 } ] } ] });
+    const STARTER = name => ({ id: uid(), name: name || 'New instrument', by: '', at: Date.now(), defMax: 96, rpt: 12, co: [{ l: 'Controls (NC + PC)', n: 2, qs: 1 }],
+      cats: [{ n: 'Consumables', it: [{ n: '96-well PCR plate', d: 'One plate per 96 reactions', k: 'plate', p: 25 }, { n: 'Plate sealing foil', d: '', k: 'plate', p: 100 }, { n: 'Filter tips', d: 'Two tips per sample', s: 2, p: 960 }] }] });
+    const ensure = p => { p.co = p.co && p.co.length ? p.co : [{ l: 'Controls', n: 0, qs: 0 }]; p.cats = p.cats || []; p.cats.forEach(c => { c.it = c.it || []; }); p.defMax = p.defMax || 96; p.rpt = p.rpt || 12; return p; };
 
-    function advTable() {
-      $('adv').innerHTML = '<thead><tr><th>Item</th><th class="num">Per run</th><th class="num">Per sample</th><th class="num">Per assay-run</th><th class="num">Pack size</th></tr></thead><tbody>' +
-        FLAT.map((it, i) => {
-          const sp = it.k, f = (k) => sp && k !== 'p' ? '<td class="num hint">rule</td>' : `<td class="num"><input type="number" min="0" step="any" inputmode="decimal" data-i="${i}" data-k="${k}" value="${S.it[i][k]}" /></td>`;
-          return `<tr><td>${esc(it.n)}${it.e ? ' <span class="est">estimate</span>' : ''}</td>${f('r')}${f('s')}${f('a')}${f('p')}</tr>`;
-        }).join('') + '</tbody>';
-      $('adv').querySelectorAll('input').forEach(inp => inp.addEventListener('input', () => { S.it[+inp.dataset.i][inp.dataset.k] = parseFloat(inp.value) || 0; calc(); }));
+    /* ---- data (department-synced) ---- */
+    let D = VC.store.get(KEY, null);
+    if (!D || !D.profiles || !D.profiles.length) {
+      const a = AM16(), old = VC.store.get('viro_am16', null);        // carry over values edited in the old AM16-only page
+      if (old && old.it) { let k = 0; a.cats.forEach(c => c.it.forEach(it => { const o = old.it[k++]; if (o) { it.r = o.r || 0; it.s = o.s || 0; it.a = o.a || 0; it.p = o.p || 0; } })); if (old.rpt) a.rpt = +old.rpt || 12; }
+      D = { profiles: [a], cur: 'am16', savedAt: 0 };
+    }
+    D.profiles.forEach(ensure);
+    const P = () => D.profiles.find(p => p.id === D.cur) || D.profiles[0];
+    const INK = 'viro_order_inputs';
+    let INP = VC.store.get(INK, {});
+    const inp = () => { const p = P(); if (!INP[p.id]) INP[p.id] = { samples: '', assays: 1, avg: '', max: p.defMax, ctl: 0, mrg: 10 }; return INP[p.id]; };
+
+    let push = null, timer = null;
+    const setSync = (cls, txt) => { $('sync').className = 'sync ' + cls; $('sync').textContent = txt; };
+    function save() {
+      P().editBy = me(); P().editAt = Date.now();
+      D.savedAt = Date.now(); VC.store.set(KEY, D);
+      if (push) { setSync('', 'Saving…'); clearTimeout(timer); timer = setTimeout(() => push(), 600); }
+    }
+    let unsub = null;
+    if (window.VCAuth) VCAuth.onState(st => {
+      if (unsub) { unsub(); unsub = null; } push = null;
+      const ref = VCAuth.docRef('order_lists'), FS = VCAuth.fs;
+      if (!ref) { setSync('off', st.offline ? 'Offline — saved on this device' : st.user ? 'Join a department to sync — saved on this device' : 'Sign in to sync with your department — saved on this device'); return; }
+      push = () => FS.setDoc(ref, { json: JSON.stringify(D), savedAt: D.savedAt, by: DEV }).then(() => setSync('ok', '🔒 Synced with ' + (st.deptName || st.dept)), () => setSync('off', 'Sync failed — saved on this device'));
+      unsub = FS.onSnapshot(ref, snap => {
+        if (snap.metadata.hasPendingWrites) return;
+        if (!snap.exists()) { if (D.savedAt) push(); else setSync('ok', '🔒 Synced with ' + (st.deptName || st.dept)); return; }
+        const r = snap.data();
+        if (r.savedAt > D.savedAt) {
+          try { const nd = JSON.parse(r.json); if (nd && nd.profiles && nd.profiles.length) { const cu = D.cur; D = nd; D.profiles.forEach(ensure); D.cur = D.profiles.some(p => p.id === cu) ? cu : D.profiles[0].id; VC.store.set(KEY, D); fillSel(); loadInputs(); renderEditor(); calc(); } } catch (e) { /* ignore */ }
+          setSync('ok', '🔒 Synced (updated from another device)');
+        } else if (r.savedAt < D.savedAt) push(); else setSync('ok', '🔒 Synced with ' + (st.deptName || st.dept));
+      }, () => setSync('off', 'No access — saved on this device'));
+    });
+
+    /* ---- inputs ---- */
+    const F = ['samples', 'assays', 'avg', 'max', 'ctl', 'mrg'];
+    function fillSel() { $('pSel').innerHTML = D.profiles.map(p => `<option value="${p.id}">${esc(p.name || 'Untitled')}</option>`).join(''); $('pSel').value = P().id; }
+    function loadInputs() {
+      const p = P(), s = inp();
+      $('ctl').innerHTML = p.co.map((c, i) => `<option value="${i}">${esc(c.l || 'Controls')} (${c.n})</option>`).join('');
+      s.ctl = Math.min(Math.max(0, +s.ctl || 0), p.co.length - 1);
+      F.forEach(id => $(id).value = s[id]);
     }
 
+    /* ---- calculation ---- */
     const runsFor = (total, cap) => { const a = []; let left = total; while (left > 0) { a.push(Math.min(cap, left)); left -= cap; } return a; };
-    function need(i, n, ctlN, qs, assays, rpt) {            // consumption of item i in one run with n samples
-      const it = FLAT[i], c = S.it[i], per = (n, ctl) => ctl + n;
-      if (it.k === 'plate') return Math.ceil(assays * per(n, ctlN) / 96);
+    function need(it, nS, ctlN, qs, assays, rpt) {
+      if (it.k === 'plate') return Math.ceil(assays * (nS + ctlN) / 96);
       if (it.k === 'red') return assays * qs;
-      if (it.k === 'tube') return assays * Math.ceil(per(n, ctlN) / rpt);
-      return c.r + c.s * n + c.a * assays;
+      if (it.k === 'tube') return assays * Math.ceil((nS + ctlN) / rpt);
+      return n(it.r) + n(it.s) * nS + n(it.a) * assays;
     }
     function calc() {
-      F.forEach(id => S[id] = $(id).value); VC.store.set(KEY, S);
-      const total = Math.floor(parseFloat($('samples').value) || 0), assays = Math.max(1, Math.floor(parseFloat($('assays').value) || 1));
-      const max = Math.max(1, Math.floor(parseFloat($('max').value) || 48)), avgIn = Math.floor(parseFloat($('avg').value) || 0);
-      const cap = avgIn > 0 ? Math.min(avgIn, max) : 0, ctlN = +$('ctl').value, qs = ctlN === 5 ? 4 : 1, mrg = Math.max(0, parseFloat($('mrg').value) || 0) / 100, rpt = Math.max(1, parseFloat($('rpt').value) || 12);
+      const p = P(), s = inp(); F.forEach(id => s[id] = $(id).value); VC.store.set(INK, INP);
+      $('meta').textContent = p.by && p.by !== 'Built-in' ? 'Added by ' + p.by + (p.at ? ' · ' + fdt(p.at) : '') + (p.editAt && p.editAt !== p.at ? '  |  Last edited by ' + (p.editBy || 'Unknown') + ' · ' + fdt(p.editAt) : '') : (p.by === 'Built-in' ? 'Built-in list — you can edit it or duplicate it.' : 'Added by: not recorded');
+      $('oTitle').textContent = 'What to order — ' + p.name;
+      const total = Math.floor(n(s.samples)), assays = Math.max(1, Math.floor(n(s.assays) || 1)), max = Math.max(1, Math.floor(n(s.max) || p.defMax)), avgIn = Math.floor(n(s.avg));
+      const cap = avgIn > 0 ? Math.min(avgIn, max) : 0, co = p.co[+s.ctl] || p.co[0], ctlN = co.n, qs = co.qs, mrg = Math.max(0, n(s.mrg)) / 100, rpt = Math.max(1, p.rpt);
       const warn = $('warn'); warn.style.display = 'none';
-      if (!total || !cap) { $('tiles').innerHTML = ''; $('tbl').innerHTML = '<tbody><tr><td class="hint">Enter total samples and the average samples per run.</td></tr></tbody>'; return; }
+      if (!total || !cap) { $('tiles').innerHTML = ''; $('tbl').innerHTML = '<tbody><tr><td class="hint">Enter total samples and the average samples per run.</td></tr></tbody>'; window._list = []; return; }
       const runs = runsFor(total, cap), full = runsFor(total, max);
-      const sum = (arr, i) => arr.reduce((t, n) => t + need(i, n, ctlN, qs, assays, rpt), 0);
-      const rx = arr => arr.reduce((t, n) => t + assays * (n + ctlN), 0);
+      const items = p.cats.flatMap(c => c.it);
+      const sumOf = (arr, it) => arr.reduce((t, x) => t + need(it, x, ctlN, qs, assays, rpt), 0);
+      const rx = arr => arr.reduce((t, x) => t + assays * (x + ctlN), 0);
       const fill = cap / max * 100;
       $('tiles').innerHTML = [['Runs needed', runs.length], ['Samples per run', cap + (runs.length > 1 && runs[runs.length - 1] !== cap ? ' (last ' + runs[runs.length - 1] + ')' : '')], ['Run fill', fmt(fill, 3) + ' %'], ['PCR reactions', rx(runs) + ' (incl. controls)']]
         .map(([k, v]) => `<div class="tile"><div class="k">${k}</div><div class="v" style="font-size:1.25rem">${v}</div></div>`).join('');
       if (avgIn > max) { warn.className = 'note err'; warn.textContent = `Average per run is above the maximum (${max}); the calculation uses ${max} per run.`; warn.style.display = ''; }
       else if (full.length < runs.length) { warn.className = 'note'; warn.textContent = `At ${cap} samples per run you need ${runs.length} runs. Filling each run to ${max} would need only ${full.length} — saving ${runs.length - full.length} run${runs.length - full.length > 1 ? 's' : ''} of consumables (see “Saved” column).`; warn.style.display = ''; }
-      const basis = i => { const it = FLAT[i], c = S.it[i]; if (it.k === 'plate') return '1 per 96 wells'; if (it.k === 'red') return qs + ' per assay-run'; if (it.k === 'tube') return '1 per ' + rpt + ' rxns'; const b = []; if (c.r) b.push(c.r + '/run'); if (c.s) b.push(c.s + '/sample'); if (c.a) b.push(c.a + '/assay-run'); return b.join(' + ') || '—'; };
-      let k = 0, html = '<thead><tr><th>Item</th><th>Basis</th><th class="num">Needed</th><th class="num">+ margin</th><th class="num">Pack size</th><th class="num">Packs to order</th><th class="num">Saved if full runs</th></tr></thead><tbody>', list = [];
-      ITEMS.forEach(([cat, items]) => {
-        html += `<tr class="cat"><td colspan="7">${esc(cat)}</td></tr>`;
-        items.forEach(it => {
-          const i = k++, need1 = sum(runs, i), need2 = sum(full, i), withM = Math.ceil(need1 * (1 + mrg)), pk = S.it[i].p;
+      const basis = it => { if (it.k === 'plate') return '1 per 96 wells'; if (it.k === 'red') return qs + ' per assay-run'; if (it.k === 'tube') return '1 per ' + rpt + ' rxns'; const b = []; if (n(it.r)) b.push(n(it.r) + '/run'); if (n(it.s)) b.push(n(it.s) + '/sample'); if (n(it.a)) b.push(n(it.a) + '/assay-run'); return b.join(' + ') || '—'; };
+      let html = '<thead><tr><th>Item</th><th>Basis</th><th class="num">Needed</th><th class="num">+ margin</th><th class="num">Pack size</th><th class="num">Packs to order</th><th class="num">Saved if full runs</th></tr></thead><tbody>', list = [p.name + ' — ' + total + ' samples, ' + runs.length + ' run(s)'];
+      p.cats.forEach(c => {
+        if (!c.it.length) return;
+        html += `<tr class="cat"><td colspan="7">${esc(c.n)}</td></tr>`;
+        c.it.forEach(it => {
+          const need1 = sumOf(runs, it), need2 = sumOf(full, it), withM = Math.ceil(need1 * (1 + mrg)), pk = n(it.p);
           const packs = need1 === 0 ? '—' : pk > 0 ? Math.ceil(withM / pk) : 'enter pack size';
           if (need1 > 0 && pk > 0) list.push(`${it.n}: ${packs} × ${pk.toLocaleString('en-US')} (need ${withM})`);
-          html += `<tr><td>${esc(it.n)}${it.e ? ' <span class="est">estimate</span>' : ''}<small>${esc(it.d)}</small></td><td>${basis(i)}</td><td class="num">${need1.toLocaleString('en-US')}</td><td class="num">${need1 ? withM.toLocaleString('en-US') : '—'}</td><td class="num">${pk ? pk.toLocaleString('en-US') : '—'}</td><td class="num"><b>${packs}</b></td><td class="num save">${need1 > need2 ? '−' + (need1 - need2).toLocaleString('en-US') : ''}</td></tr>`;
+          html += `<tr><td>${esc(it.n)}${it.e ? ' <span class="est">estimate</span>' : ''}${it.d ? `<small>${esc(it.d)}</small>` : ''}</td><td>${basis(it)}</td><td class="num">${need1.toLocaleString('en-US')}</td><td class="num">${need1 ? withM.toLocaleString('en-US') : '—'}</td><td class="num">${pk ? pk.toLocaleString('en-US') : '—'}</td><td class="num"><b>${packs}</b></td><td class="num save">${need1 > need2 ? '−' + (need1 - need2).toLocaleString('en-US') : ''}</td></tr>`;
         });
       });
       $('tbl').innerHTML = html + '</tbody>'; window._list = list;
     }
+
+    /* ---- editor ---- */
+    const RULES = [['', 'Manual (per run / sample / assay-run)'], ['plate', 'Plate: 1 per 96 reactions'], ['red', 'Standard caps: per assay-run × std. caps'], ['tube', 'Tube: 1 per N reactions (tube size above)']];
+    function renderEditor() {
+      const p = P();
+      $('eName').value = p.name; $('eBy').value = p.by && p.by !== 'Built-in' ? p.by : ''; $('eMax').value = p.defMax; $('eRpt').value = p.rpt;
+      $('rst').style.display = p.id === 'am16' ? '' : 'none';
+      $('eCo').innerHTML = p.co.map((c, i) => `<div class="co"><input type="text" data-co="${i}" data-f="l" value="${esc(c.l)}" placeholder="e.g. Quantitative: QS1–QS4 + NTC" /><input type="number" min="0" data-co="${i}" data-f="n" value="${c.n}" /><input type="number" min="0" data-co="${i}" data-f="qs" value="${c.qs}" /><button type="button" class="secondary xbtn" data-cox="${i}" aria-label="Remove">✕</button></div>`).join('');
+      $('eCat').innerHTML = p.cats.map((c, ci) => `<div class="ct"><div class="ch"><input type="text" data-cn="${ci}" value="${esc(c.n)}" placeholder="Category name, e.g. Tubes & plates" /><button type="button" class="secondary xbtn" data-cx="${ci}" aria-label="Remove category" title="Remove category">✕</button></div>` +
+        c.it.map((it, ii) => { const man = !it.k, d = man ? '' : 'disabled';
+          return `<div class="it"><div class="w2"><label>Consumable</label><input type="text" data-c="${ci}" data-i="${ii}" data-f="n" value="${esc(it.n)}" placeholder="Name" /></div><div class="w2"><label>Description</label><input type="text" data-c="${ci}" data-i="${ii}" data-f="d" value="${esc(it.d || '')}" placeholder="Description / catalogue no." /></div>` +
+            [['r', 'Per run'], ['s', 'Per sample'], ['a', 'Per assay-run'], ['p', 'Pack size']].map(([f, l]) => `<div><label>${l}</label><input type="number" min="0" step="any" inputmode="decimal" data-c="${ci}" data-i="${ii}" data-f="${f}" value="${n(it[f]) || ''}" placeholder="0" ${f === 'p' ? '' : d} /></div>`).join('') +
+            `<div class="w2"><label>Rule</label><select data-c="${ci}" data-i="${ii}" data-f="k">${RULES.map(([v, l]) => `<option value="${v}" ${(it.k || '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div><div><label class="ck"><input type="checkbox" data-c="${ci}" data-i="${ii}" data-f="e" ${it.e ? 'checked' : ''} /> Estimate</label></div><div style="text-align:right"><button type="button" class="secondary xbtn" data-ix="${ci}.${ii}" aria-label="Remove consumable">✕ Remove</button></div></div>`; }).join('') +
+        `<button type="button" class="secondary" data-ia="${ci}">+ Add consumable</button></div>`).join('');
+      const E = $('editor');
+      E.querySelectorAll('[data-co]').forEach(i => i.addEventListener('input', () => { const c = P().co[+i.dataset.co]; c[i.dataset.f] = i.dataset.f === 'l' ? i.value : n(i.value); save(); loadInputs(); calc(); }));
+      E.querySelectorAll('[data-cox]').forEach(b => b.addEventListener('click', () => { const p2 = P(); if (p2.co.length < 2) return; p2.co.splice(+b.dataset.cox, 1); save(); loadInputs(); renderEditor(); calc(); }));
+      E.querySelectorAll('[data-cn]').forEach(i => i.addEventListener('input', () => { P().cats[+i.dataset.cn].n = i.value; save(); calc(); }));
+      E.querySelectorAll('[data-cx]').forEach(b => b.addEventListener('click', () => { if (!confirm('Remove this category and its consumables?')) return; P().cats.splice(+b.dataset.cx, 1); save(); renderEditor(); calc(); }));
+      E.querySelectorAll('[data-i][data-f]').forEach(i => {
+        const h = () => { const it = P().cats[+i.dataset.c].it[+i.dataset.i], f = i.dataset.f; if (f === 'e') it.e = i.checked ? 1 : 0; else if (f === 'n' || f === 'd') it[f] = i.value; else if (f === 'k') it.k = i.value; else it[f] = n(i.value); save(); if (f === 'k') renderEditor(); calc(); };
+        i.addEventListener(i.tagName === 'SELECT' || i.type === 'checkbox' ? 'change' : 'input', h);
+      });
+      E.querySelectorAll('[data-ix]').forEach(b => b.addEventListener('click', () => { const [c, i] = b.dataset.ix.split('.').map(Number); P().cats[c].it.splice(i, 1); save(); renderEditor(); calc(); }));
+      E.querySelectorAll('[data-ia]').forEach(b => b.addEventListener('click', () => { P().cats[+b.dataset.ia].it.push({ n: '', d: '', p: 0 }); save(); renderEditor(); calc(); const l = E.querySelectorAll(`[data-c="${b.dataset.ia}"][data-f="n"]`); if (l.length) l[l.length - 1].focus(); }));
+    }
+    $('eName').addEventListener('input', () => { P().name = $('eName').value; save(); fillSel(); calc(); });
+    $('eBy').addEventListener('input', () => { P().by = $('eBy').value.trim(); VC.store.set('viro_user_name', P().by); save(); calc(); });
+    $('eMax').addEventListener('input', () => { P().defMax = Math.max(1, Math.floor(n($('eMax').value)) || 1); save(); });
+    $('eRpt').addEventListener('input', () => { P().rpt = Math.max(1, Math.floor(n($('eRpt').value)) || 1); save(); calc(); });
+    $('coAdd').addEventListener('click', () => { P().co.push({ l: '', n: 0, qs: 0 }); save(); loadInputs(); renderEditor(); });
+    $('catAdd').addEventListener('click', () => { P().cats.push({ n: 'New category', it: [] }); save(); renderEditor(); });
+    $('rst').addEventListener('click', () => { if (!confirm('Reset the AM16 list to its original values? Your edits to this list are lost.')) return; const i = D.profiles.findIndex(p => p.id === 'am16'); D.profiles[i] = AM16(); save(); fillSel(); loadInputs(); renderEditor(); calc(); });
+    $('pSel').addEventListener('change', () => { D.cur = $('pSel').value; VC.store.set(KEY, D); loadInputs(); renderEditor(); calc(); });
+    $('pNew').addEventListener('click', () => { const p = STARTER(); p.by = (window.VCAuth && VCAuth.state.user ? VCAuth.who() : '') || ''; D.profiles.push(p); D.cur = p.id; save(); fillSel(); loadInputs(); renderEditor(); calc(); $('editor').open = true; $('eName').select(); });
+    $('pDup').addEventListener('click', () => { const p = JSON.parse(JSON.stringify(P())); p.id = uid(); p.name += ' (copy)'; p.by = ''; p.at = Date.now(); delete p.editBy; delete p.editAt; D.profiles.push(p); D.cur = p.id; save(); fillSel(); loadInputs(); renderEditor(); calc(); });
+    $('pDel').addEventListener('click', () => { if (D.profiles.length < 2) { alert('Keep at least one list.'); return; } if (!confirm('Delete “' + P().name + '”? (also on your other devices)')) return; D.profiles = D.profiles.filter(p => p.id !== D.cur); D.cur = D.profiles[0].id; save(); fillSel(); loadInputs(); renderEditor(); calc(); });
     F.forEach(id => { $(id).addEventListener('input', calc); $(id).addEventListener('change', calc); });
     $('cpy').addEventListener('click', () => VC.copy((window._list || []).join('\n'), $('cpy')));
-    $('rst').addEventListener('click', () => { if (!confirm('Reset all consumption values to defaults?')) return; S.it = DEF.map(x => ({ ...x })); advTable(); calc(); });
-    advTable(); calc();
+    fillSel(); loadInputs(); renderEditor(); calc();
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js');
   });
   </script>
