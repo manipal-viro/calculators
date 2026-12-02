@@ -14,13 +14,15 @@
       { n: 'Custom Master Mix', s: 'Custom MM', ic: '🧫', c: '#7c3aed', f: 'calculators/custom-mastermix.html' },
       { n: 'Master Mix Prep',      s: 'Master mix', ic: '💧', c: '#7c3aed', f: 'calculators/altona-mastermix.html' },
       { n: 'PCR Amplicon & Tm', s: 'Primer Tm', ic: '🧬', c: '#4f46e5', f: 'calculators/pcr-tm.html' },
-      { n: 'qPCR Tools',           s: 'qPCR',       ic: '📈', c: '#4f46e5', f: 'calculators/qpcr-tools.html' } ] },
+      { n: 'qPCR Tools',           s: 'qPCR',       ic: '📈', c: '#4f46e5', f: 'calculators/qpcr-tools.html' },
+      { n: 'Probe Design Assistant', s: 'Probe', ic: '🎯', c: '#4f46e5', f: 'calculators/probe-design.html' } ] },
     { t: 'Serology · ELISA', items: [
       { n: 'Dengue ELISA',        s: 'Dengue',     ic: '🦟', c: '#e11d48', f: 'calculators/dengue-elisa.html' },
       { n: 'Chikungunya IgM',     s: 'Chik IgM',   ic: '🧫', c: '#db2777', f: 'calculators/chik-igm-elisa.html' },
       { n: 'Wash Buffer Prep', s: 'Wash buffer', ic: '🧴', c: '#4d7c0f', f: 'calculators/wash-buffer.html' },
       { n: 'Sensitivity / Specificity', s: 'Se / Sp', ic: '🎯', c: '#db2777', f: 'calculators/diagnostic-2x2.html' },
-      { n: 'Generic ELISA (S/CO)', s: 'ELISA S/CO', ic: '📊', c: '#4d7c0f', f: 'calculators/generic-elisa.html' } ] },
+      { n: 'Generic ELISA (S/CO)', s: 'ELISA S/CO', ic: '📊', c: '#4d7c0f', f: 'calculators/generic-elisa.html' },
+      { n: 'ELISA Plate Layout', s: 'Plate layout', ic: '🔲', c: '#4d7c0f', f: 'calculators/elisa-layout.html' } ] },
     { t: 'Virology · Cell culture', items: [
       { n: 'Viral Titer',          s: 'Titer',      ic: '🧬', c: '#15803d', f: 'calculators/viral-titer.html' },
       { n: 'MOI Calculator',       s: 'MOI',        ic: '🎯', c: '#a21caf', f: 'calculators/moi-calc.html' },
@@ -30,6 +32,9 @@
       { n: 'Reagent Duration', s: 'Duration', ic: '⏳', c: '#7c3aed', f: 'calculators/reagent-duration.html' },
       { n: 'Kit / Instrument Order', s: 'Order', ic: '📦', c: '#7c3aed', f: 'calculators/altona-am16-order.html' },
       { n: 'Xenomonitoring MIR / MLE', s: 'MIR / MLE', ic: '🦟', c: '#15803d', f: 'calculators/xeno-mir-mle.html' },
+      { n: 'CLSI Method Verification', s: 'CLSI', ic: '✅', c: '#15803d', f: 'calculators/clsi-verification.html' },
+      { n: 'PG Sample Size', s: 'Sample size', ic: '🎓', c: '#a21caf', f: 'calculators/sample-size.html' },
+      { n: 'Lab Carbon Footprint', s: 'Carbon', ic: '🌱', c: '#15803d', f: 'calculators/carbon-footprint.html' },
       { n: 'Dilution & Serial',    s: 'Dilution',   ic: '⚗️', c: '#0e7490', f: 'calculators/dilution-calc.html' },
       { n: 'Centrifuge RPM ⇄ RCF', s: 'RPM ⇄ ×g',   ic: '🌀', c: '#a16207', f: 'calculators/rcf-calc.html' },
       { n: 'Unit Converter', s: 'Units', ic: '🔄', c: '#a16207', f: 'calculators/unit-converter.html' },
@@ -104,7 +109,7 @@
       SECTIONS.map(sec => `<div class="vc-side-sec">${esc(sec.t)}</div>` +
         sec.items.map(t => `<a class="vc-link${on(t)}" style="--c:${t.c}" href="${ROOT}${t.f}" title="${esc(t.n)}"><span class="ic">${t.ic}</span><span class="lbl">${esc(t.n)}</span></a>`).join('')).join('') +
       installBlock('vc-install vc-install-side') +
-      acct() + `<div class="vc-side-foot">v5.8</div>`;
+      acct() + `<div class="vc-side-foot">v5.9</div>`;
     body.prepend(side);
 
     /* ----- phone app header ----- */
