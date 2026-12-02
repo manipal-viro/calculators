@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Probe Design Assistant — Viro Calculator</title>
+  <link rel="manifest" href="../manifest.json" />
+  <link rel="icon" href="../icons/favicon-48.png" type="image/png" sizes="48x48" />
+  <link rel="icon" href="../icons/icon-192.png" type="image/png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="ViroCalc" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#0f4c81" />
+  <link rel="stylesheet" href="../css/main.css" />
+  <link rel="stylesheet" href="../css/shell.css" />
+  <script src="../js/shell.js" defer></script>
+  <style>
+
+    .seq { font-family: ui-monospace, Menlo, Consolas, monospace; letter-spacing: .06em; text-transform: uppercase; }
+    textarea.seq { min-height: 64px; }
+    .chk { display: grid; grid-template-columns: 1.6rem minmax(0,1fr); gap: 4px 8px; padding: 8px 4px; border-bottom: 1px solid var(--border, #e2e8f0); align-items: start; }
+    .chk:last-child { border-bottom: 0; } .chk .ic { font-size: 1.1rem; } .chk small { display: block; color: var(--muted); }
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-weight: 800; font-size: .8rem; }
+    .b-ok { background: #dcfce7; color: #166534; } .b-warn { background: #fef3c7; color: #92400e; } .b-bad { background: #fee2e2; color: #991b1b; }
+    .map { width: 100%; height: auto; display: block; background: #fff; border: 1px solid var(--border, #e2e8f0); border-radius: 12px; }
+    .line5 { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .85rem; word-break: break-word; background: var(--accent-soft); padding: 10px 12px; border-radius: 10px; margin: 8px 0; }
+    .tbl .seqc { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .75rem; word-break: break-all; }
+    @media (max-width: 720px) { .tbl-wrap { overflow-x: auto; } .tbl { min-width: 520px; } }
+
+    @media print { .no-print-x { display: none !important; } }
+  </style>
+  <script src="../js/common.js" defer></script>
+</head>
+<body data-theme="qpcr">
+  <div class="container mid">
+    <a href="../index.html" class="back-link">← Back to Viro Calculator</a>
+    <div class="page-head">
+      <img src="../icons/icon-192.png" alt="" />
+      <div class="titles"><h1>Viro Calculator</h1><span class="page-chip">Probe Design Assistant (qPCR hydrolysis)</span></div>
+    </div>
+
+    <div class="no-print-x">
+      <div class="field"><label for="pf">Forward primer (5′→3′)</label><textarea class="seq" id="pf" rows="1" spellcheck="false" placeholder="e.g. GCATGAGGCTAAGACCGAA"></textarea></div>
+      <div class="field"><label for="pr">Reverse primer (5′→3′)</label><textarea class="seq" id="pr" rows="1" spellcheck="false" placeholder="e.g. TTCGGCCACAGGAATTCAT"></textarea></div>
+      <div class="field"><label for="pp">Probe (5′→3′)</label><textarea class="seq" id="pp" rows="1" spellcheck="false" placeholder="e.g. AGCTGGCATCGATCG"></textarea></div>
+      <div class="row">
+        <div class="field"><label for="pl">Amplicon length (bp)</label><input type="number" id="pl" min="20" step="1" inputmode="numeric" placeholder="e.g. 130" /></div>
+        <div class="field"><label for="ps">Probe start position (1 = first base of forward primer)</label><input type="number" id="ps" min="1" step="1" inputmode="numeric" placeholder="e.g. 40" /></div>
+      </div>
+      <div class="field"><label for="pa">Amplicon / target sequence (optional — finds all positions automatically)</label><textarea class="seq" id="pa" rows="2" spellcheck="false" placeholder="Paste the amplicon (sense strand, 5′→3′)"></textarea></div>
+      <details class="adv"><summary>Reaction conditions for Tm</summary>
+        <div class="row" style="margin-top:8px">
+          <div class="field"><label for="na">Na⁺ / K⁺ (mM)</label><input type="number" id="na" value="50" step="any" /></div>
+          <div class="field"><label for="mg">Mg²⁺ (mM)</label><input type="number" id="mg" value="3" step="any" /></div>
+          <div class="field"><label for="dn">dNTP (mM)</label><input type="number" id="dn" value="0.8" step="any" /></div>
+          <div class="field"><label for="cp">Primer (nM)</label><input type="number" id="cp" value="500" step="any" /></div>
+          <div class="field"><label for="cq">Probe (nM)</label><input type="number" id="cq" value="250" step="any" /></div>
+        </div></details>
+      <div class="action-row"><button type="button" id="ex">Load example</button><button type="button" class="secondary" id="clr">Clear</button><button type="button" class="secondary" id="cpy">Copy report</button><button type="button" class="secondary" onclick="window.print()">Print</button></div>
+    </div>
+    <div class="note err" id="warn" style="display:none"></div>
+    <div id="out"></div>
+
+    <div class="version-tag">Viro Calculator • v5.9</div>
+  </div>
+  <script>
+  window.addEventListener('DOMContentLoaded', () => {
+
+    const { $, esc } = VC, KEY = 'viro_probe';
+    const NN = { AA: [-7.9, -22.2], TT: [-7.9, -22.2], AT: [-7.2, -20.4], TA: [-7.2, -21.3], CA: [-8.5, -22.7], TG: [-8.5, -22.7], GT: [-8.4, -22.4], AC: [-8.4, -22.4], CT: [-7.8, -21.0], AG: [-7.8, -21.0], GA: [-8.2, -22.2], TC: [-8.2, -22.2], CG: [-10.6, -27.2], GC: [-9.8, -24.4], GG: [-8.0, -19.9], CC: [-8.0, -19.9] };
+    function tm(s, na, mg, dn, pc) {
+      if (s.length < 8) return null;
+      let H = 0, S = 0; for (let i = 0; i < s.length - 1; i++) { const v = NN[s.substr(i, 2)]; H += v[0]; S += v[1]; }
+      [s[0], s[s.length - 1]].forEach(c => { if ('GC'.includes(c)) { H += 0.1; S += -2.8; } else { H += 2.3; S += 4.1; } });
+      const naEq = (na + 120 * Math.sqrt(Math.max(0, mg - dn))) / 1000;
+      S += 0.368 * (s.length - 1) * Math.log(Math.max(naEq, 1e-4));
+      return H * 1000 / (S + 1.987 * Math.log(pc * 1e-9 / 4)) - 273.15;
+    }
+    const clean = v => String(v || '').toUpperCase().replace(/[^ACGT]/g, '');
+    const rc = s => s.split('').reverse().map(c => ({ A: 'T', T: 'A', G: 'C', C: 'G' }[c])).join('');
+    const gcOf = s => s ? s.split('').filter(c => c === 'G' || c === 'C').length / s.length * 100 : 0;
+    const f1 = (x, d = 1) => x === null || !isFinite(x) ? '—' : x.toFixed(d);
+    function maxRun(s, base) { let m = 0, c = 0; for (const ch of s) { if (ch === base) { c++; m = Math.max(m, c); } else c = 0; } return m; }
+    function hairpin(s) {                                    // longest stem (>=4 bp, loop >=3 nt)
+      for (let k = Math.min(8, Math.floor((s.length - 3) / 2)); k >= 4; k--)
+        for (let i = 0; i + 2 * k + 3 <= s.length; i++) { const r = rc(s.substr(i, k)), j = s.indexOf(r, i + k + 3); if (j >= 0) return { k, i, j }; }
+      return null;
+    }
+    const ST = { ok: ['✅', 'b-ok'], warn: ['⚠️', 'b-warn'], bad: ['❌', 'b-bad'] };
+    function save() { VC.store.set(KEY, ['pf', 'pr', 'pp', 'pl', 'ps', 'pa', 'na', 'mg', 'dn', 'cp', 'cq'].reduce((o, k) => (o[k] = $(k).value, o), {})); }
+    function run() {
+      save();
+      const F = clean($('pf').value), R = clean($('pr').value), P = clean($('pp').value), A = clean($('pa').value);
+      const na = VC.num('na') ?? 50, mg = VC.num('mg') ?? 3, dn = VC.num('dn') ?? 0.8, cp = VC.num('cp') ?? 500, cq = VC.num('cq') ?? 250;
+      const out = $('out'); window._txt = '';
+      if (!P) { out.innerHTML = '<p class="hint">Enter the probe sequence (and the primers) to check it.</p>'; return; }
+      // ---- positions ----
+      let L = null, fS = null, fE = null, rS = null, rE = null, pS = null, pE = null, antisense = false, posNote = '';
+      if (A) {
+        L = A.length;
+        if (F) { const i = A.indexOf(F); if (i >= 0) { fS = i + 1; fE = i + F.length; } else posNote += 'Forward primer not found in the amplicon. '; }
+        if (R) { const i = A.indexOf(rc(R)); if (i >= 0) { rS = i + 1; rE = i + R.length; } else posNote += 'Reverse primer (reverse-complement) not found in the amplicon. '; }
+        let i = A.indexOf(P); if (i < 0) { i = A.indexOf(rc(P)); if (i >= 0) antisense = true; }
+        if (i >= 0) { pS = i + 1; pE = i + P.length; } else posNote += 'Probe not found in the amplicon (neither strand). ';
+      } else {
+        L = VC.num('pl'); if (L) { if (F) { fS = 1; fE = F.length; } if (R) { rE = L; rS = L - R.length + 1; } }
+        const s = VC.num('ps'); if (s) { pS = s; pE = s + P.length - 1; }
+      }
+      // ---- Tm ----
+      const tF = F ? tm(F, na, mg, dn, cp) : null, tR = R ? tm(R, na, mg, dn, cp) : null, tP = tm(P, na, mg, dn, cq);
+      const pri = [tF, tR].filter(x => x !== null), mean = pri.length ? pri.reduce((a, b) => a + b, 0) / pri.length : null;
+      const checks = []; const add = (st, t, d) => checks.push({ st, t, d });
+      if (tP === null) add('bad', 'Probe Tm', 'Probe is too short to calculate Tm (needs 8+ nt).');
+      else if (mean === null) add('warn', 'Probe Tm ' + f1(tP) + ' °C', 'Enter both primers to compare. Rule of thumb: probe Tm = primer Tm + 8 to 10 °C.');
+      else { const d = tP - mean; const lo = mean + 8, hi = mean + 10;
+        if (d >= 8 && d <= 12) add('ok', `Probe Tm ${f1(tP)} °C — good`, `Primer mean ${f1(mean)} °C (F ${f1(tF)}, R ${f1(tR)}); probe is ${f1(d)} °C higher. Ideal ${f1(lo)}–${f1(hi)} °C.`);
+        else if (d >= 5 && d < 8) add('warn', `Probe Tm ${f1(tP)} °C — slightly low`, `Only ${f1(d)} °C above the primer mean (${f1(mean)} °C). Aim for ${f1(lo)}–${f1(hi)} °C.`);
+        else if (d < 5) add('bad', `Probe Tm ${f1(tP)} °C — too low`, `Only ${f1(d)} °C above the primer mean (${f1(mean)} °C). The probe may not bind before the primers extend. Aim for ${f1(lo)}–${f1(hi)} °C.`);
+        else add('warn', `Probe Tm ${f1(tP)} °C — high`, `${f1(d)} °C above the primer mean (${f1(mean)} °C). Aim for ${f1(lo)}–${f1(hi)} °C.`);
+        if (tF !== null && tR !== null && Math.abs(tF - tR) > 2) add('warn', 'Primer Tm mismatch', `Forward and reverse Tm differ by ${f1(Math.abs(tF - tR))} °C (keep within 2 °C).`); }
+      const gc = gcOf(P);
+      add(gc >= 40 && gc <= 60 ? 'ok' : gc < 30 || gc > 70 ? 'bad' : 'warn', `GC ${f1(gc, 0)} % (${P.split('').filter(c => 'GC'.includes(c)).length}/${P.length})`, gc >= 40 && gc <= 60 ? 'Ideal (40–60 %).' : gc < 30 ? 'Poor — below 30 %.' : gc > 70 ? 'Risky — above 70 %.' : 'Acceptable, but outside the ideal 40–60 %.');
+      add(P.length >= 18 && P.length <= 30 ? 'ok' : 'warn', `Length ${P.length} nt`, P.length >= 18 && P.length <= 30 ? 'Within 18–30 nt.' : P.length < 18 ? 'Shorter than 18 nt — may need an MGB / LNA probe.' : 'Longer than 30 nt — quenching efficiency drops; consider a double-quenched probe.');
+      add(P[0] !== 'G' ? 'ok' : 'bad', P[0] !== 'G' ? "No G at the 5′ end" : "G at the 5′ end", P[0] !== 'G' ? '' : 'A 5′ G quenches the reporter dye. Choose the other strand or shift the probe.');
+      const gR = maxRun(P, 'G'), oth = Math.max(maxRun(P, 'A'), maxRun(P, 'C'), maxRun(P, 'T'));
+      add(gR >= 4 || oth >= 5 ? (gR >= 4 ? 'bad' : 'warn') : 'ok', gR >= 4 || oth >= 5 ? 'Long homopolymer run' : 'No long homopolymers', gR >= 4 ? `Run of ${gR} G (avoid 4 or more).` : oth >= 5 ? `Run of ${oth} identical bases (avoid 5 or more).` : 'No run of 4+ G or 5+ other bases.');
+      const c = P.split('').filter(x => x === 'C').length, g = P.split('').filter(x => x === 'G').length;
+      add(c >= g ? 'ok' : 'warn', `C ${c} vs G ${g}`, c >= g ? 'More C than G (preferred).' : 'More G than C — can reduce fluorescence; consider the opposite strand.');
+      add('GC'.includes(P[P.length - 1]) ? 'ok' : 'warn', "GC clamp (3′ end)", 'GC'.includes(P[P.length - 1]) ? "Probe ends in G/C." : "Probe 3′ end is A/T — a G/C at the 3′ end helps stability.");
+      const hp = hairpin(P); add(hp ? (hp.k >= 5 ? 'bad' : 'warn') : 'ok', hp ? `Possible hairpin (${hp.k}-bp stem)` : 'No hairpin motifs', hp ? `${P.substr(hp.i, hp.k)} pairs with ${P.substr(hp.j, hp.k)} (positions ${hp.i + 1}–${hp.i + hp.k} and ${hp.j + 1}–${hp.j + hp.k}). Check with an oligo analyser.` : 'No self-complementary stem of 4+ bp found.');
+      if (antisense) add('warn', 'Probe is on the antisense strand', 'The probe matches the reverse complement of the sense strand — this is fine, but check the 5′ end on that strand.');
+      // ---- location ----
+      let dF = null, dR = null, loc = '';
+      if (pS && pE) {
+        if (fE !== null) dF = pS - fE;
+        if (rS !== null) dR = rS - pE;
+        if (dF !== null) add(dF <= 0 ? 'bad' : dF < 1 ? 'warn' : 'ok', `Distance from forward = ${dF} bp`, dF <= 0 ? 'Probe overlaps the forward primer.' : 'Gap between the forward-primer 3′ end and the probe 5′ end.');
+        if (dR !== null) add(dR <= 0 ? 'bad' : 'ok', `Distance from reverse = ${dR} bp`, dR <= 0 ? 'Probe overlaps the reverse primer.' : 'Gap between the probe 3′ end and the reverse primer.');
+        if (L) { const mid = (pS + pE) / 2; const inMid = mid >= L / 3 && mid <= 2 * L / 3; loc = inMid ? 'middle third' : mid < L / 3 ? 'first third' : 'last third';
+          add(inMid ? 'ok' : 'warn', `Probe location: ${loc}`, inMid ? 'In the middle third of the amplicon (ideal).' : 'Ideal location is the middle third. Probes near either primer are acceptable but the middle is preferred; closer to the forward primer is better than closer to the reverse.'); }
+      } else add('warn', 'Probe location not checked', A ? 'Probe was not found in the amplicon.' : 'Enter the amplicon length and the probe start position, or paste the amplicon sequence.');
+      if (posNote) add('warn', 'Position note', posNote.trim());
+      // ---- primers table ----
+      const prow = (n, s, t) => s ? `<tr><td>${n}</td><td class="seqc">${esc(s)}</td><td class="num">${s.length}</td><td class="num">${f1(gcOf(s))}</td><td class="num"><b>${f1(t)}</b></td></tr>` : '';
+      // ---- SVG map ----
+      let svg = '';
+      if (L && (fS || rS || pS)) {
+        const W = 900, x0 = 30, x1 = W - 30, sc = v => x0 + (v - 1) / Math.max(1, L - 1) * (x1 - x0), y = 70;
+        const box = (s, e, col, lab, y0, h, arrow) => { const a = sc(s), b = sc(e) + (x1 - x0) / L; return `<rect x="${a}" y="${y0}" width="${Math.max(4, b - a)}" height="${h}" rx="4" fill="${col}"/>` + (arrow ? `<polygon points="${arrow > 0 ? b + ',' + (y0 - 4) + ' ' + (b + 12) + ',' + (y0 + h / 2) + ' ' + b + ',' + (y0 + h + 4) : a + ',' + (y0 - 4) + ' ' + (a - 12) + ',' + (y0 + h / 2) + ' ' + a + ',' + (y0 + h + 4)}" fill="${col}"/>` : '') + `<text x="${(a + b) / 2}" y="${y0 + h + 22}" text-anchor="middle" font-size="12" fill="#0f172a">${lab}</text>`; };
+        svg = `<svg class="map" viewBox="0 0 ${W} 150" role="img" aria-label="Primer and probe positions on the amplicon"><rect x="${sc(L / 3 + 0.5)}" y="30" width="${sc(2 * L / 3 + 0.5) - sc(L / 3 + 0.5)}" height="80" fill="#fde68a" opacity=".45"/><text x="${(sc(L / 3 + 0.5) + sc(2 * L / 3 + 0.5)) / 2}" y="24" text-anchor="middle" font-size="11" fill="#92400e">middle third</text>` +
+          `<rect x="${x0}" y="${y + 8}" width="${x1 - x0}" height="6" fill="#94a3b8"/><text x="${x0}" y="140" font-size="11" fill="#475569">5′ 1</text><text x="${x1}" y="140" text-anchor="end" font-size="11" fill="#475569">${L} 3′</text>` +
+          (fS ? box(fS, fE, '#2563eb', `Forward ${fS}–${fE}`, y - 8, 14, 1) : '') + (rS ? box(rS, rE, '#16a34a', `Reverse ${rS}–${rE}`, y - 8, 14, -1) : '') +
+          (pS ? `<rect x="${sc(pS)}" y="${y + 18}" width="${Math.max(6, sc(pE) + (x1 - x0) / L - sc(pS))}" height="16" rx="4" fill="#ea580c"/><text x="${(sc(pS) + sc(pE)) / 2}" y="${y + 52}" text-anchor="middle" font-size="12" fill="#0f172a">Probe ${pS}–${pE}</text><text x="${sc(pS) - 3}" y="${y + 31}" text-anchor="end" font-size="10" font-weight="700" fill="#ea580c">R</text><text x="${sc(pE) + (x1 - x0) / L + 3}" y="${y + 31}" font-size="10" font-weight="700" fill="#ea580c">Q</text>` : '') + '</svg>';
+      }
+      const line = '5′ ' + (fS ? `[Forward ${fS}–${fE}]` : '[Forward]') + ' ' + (dF !== null ? `═══ ${dF} bp ═══` : '═════') + ' ' + (pS ? `[Probe ${pS}–${pE}]` : '[Probe]') + ' ' + (dR !== null ? `═══ ${dR} bp ═══` : '═════') + ' ' + (rS ? `[Reverse ${rS}–${rE}]` : '[Reverse]') + ' 3′';
+      const bad = checks.filter(x => x.st === 'bad').length, warn = checks.filter(x => x.st === 'warn').length;
+      const verdict = bad ? ['b-bad', `Not recommended — ${bad} problem${bad > 1 ? 's' : ''}${warn ? ', ' + warn + ' warning' + (warn > 1 ? 's' : '') : ''}`] : warn ? ['b-warn', `Usable with caution — ${warn} warning${warn > 1 ? 's' : ''}`] : ['b-ok', 'Looks suitable for ordering'];
+      out.innerHTML = `<h2>Result <span class="badge ${verdict[0]}">${verdict[1]}</span></h2>` +
+        `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Oligo</th><th>Sequence</th><th class="num">Length</th><th class="num">GC %</th><th class="num">Tm °C</th></tr></thead><tbody>${prow('Forward', F, tF)}${prow('Probe', P, tP)}${prow('Reverse', R, tR)}</tbody></table></div>` +
+        `<div class="line5">${esc(line)}</div>${svg}<h2>Checks</h2><div>${checks.map(k => `<div class="chk"><span class="ic">${ST[k.st][0]}</span><div><b>${esc(k.t)}</b><small>${esc(k.d)}</small></div></div>`).join('')}</div>` +
+        `<p class="hint">Tm by nearest-neighbour (SantaLucia 1998) at ${na} mM Na⁺, ${mg} mM Mg²⁺, ${dn} mM dNTP. Values are estimates — confirm with your oligo vendor’s tool before ordering.</p>`;
+      window._txt = `Probe check: ${verdict[1]}\n${line}\n` + checks.map(k => `${ST[k.st][0]} ${k.t}${k.d ? ' — ' + k.d : ''}`).join('\n');
+    }
+    ['pf', 'pr', 'pp', 'pl', 'ps', 'pa', 'na', 'mg', 'dn', 'cp', 'cq'].forEach(id => $(id).addEventListener('input', run));
+    $('ex').addEventListener('click', () => {
+      // search for a well-behaved example (probe Tm 8–10 °C above the primers, GC 40–60 %, no 5′ G, no hairpin)
+      let pick = null;
+      for (let seed = 1; seed < 40000 && !pick; seed++) {
+        const r = VC.rng(seed), amp = Array.from({ length: 130 }, () => 'ACGT'[Math.floor(r() * 4)]).join('');
+        const f = amp.slice(0, 20), rv = rc(amp.slice(110, 130)), tf = tm(f, 50, 3, 0.8, 500), tr = tm(rv, 50, 3, 0.8, 500);
+        if (!(tf > 58 && tf < 62 && tr > 58 && tr < 62 && Math.abs(tf - tr) < 1.5)) continue;
+        for (let len = 22; len <= 28; len++) { const pr = amp.slice(47, 47 + len), t = tm(pr, 50, 3, 0.8, 250), d = t - (tf + tr) / 2, g = gcOf(pr);
+          if (d >= 8 && d <= 10 && g >= 42 && g <= 58 && pr[0] !== 'G' && maxRun(pr, 'G') < 4 && Math.max(maxRun(pr, 'A'), maxRun(pr, 'C'), maxRun(pr, 'T')) < 5 && !hairpin(pr) && 'GC'.includes(pr[pr.length - 1]) && pr.split('').filter(c => c === 'C').length >= pr.split('').filter(c => c === 'G').length) { pick = { amp, f, rv, pr }; break; } }
+      }
+      if (!pick) return;
+      $('pf').value = pick.f; $('pr').value = pick.rv; $('pp').value = pick.pr; $('pa').value = pick.amp; $('pl').value = 130; $('ps').value = 48; run();
+    });
+    $('clr').addEventListener('click', () => { ['pf', 'pr', 'pp', 'pl', 'ps', 'pa'].forEach(id => $(id).value = ''); run(); });
+    $('cpy').addEventListener('click', () => VC.copy(window._txt || '', $('cpy')));
+    const sv = VC.store.get(KEY, null); if (sv) Object.keys(sv).forEach(k => { if ($(k)) $(k).value = sv[k]; });
+    run();
+
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js');
+  });
+  </script>
+</body>
+</html>

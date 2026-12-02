@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ELISA Plate Layout Designer — Viro Calculator</title>
+  <link rel="manifest" href="../manifest.json" />
+  <link rel="icon" href="../icons/favicon-48.png" type="image/png" sizes="48x48" />
+  <link rel="icon" href="../icons/icon-192.png" type="image/png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="ViroCalc" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#0f4c81" />
+  <link rel="stylesheet" href="../css/main.css" />
+  <link rel="stylesheet" href="../css/shell.css" />
+  <script src="../js/shell.js" defer></script>
+  <style>
+
+    .pl { display: grid; grid-template-columns: 26px repeat(12, 1fr); grid-template-rows: 22px repeat(8, 1fr); gap: 2px; }
+    .pl .h { font-size: .72rem; font-weight: 700; color: var(--muted); display: flex; align-items: center; justify-content: center; }
+    .pl .c { border: 1px solid #c3ccd9; border-radius: 4px; background: #fff; display: flex; align-items: center; justify-content: center; text-align: center; font-size: .66rem; line-height: 1.05; font-weight: 600; min-height: 38px; word-break: break-all; padding: 1px; color: #111; }
+    .pl .c.blank { background: #e5e7eb; } .pl .c.NC { background: #bfdbfe; } .pl .c.PC { background: #fecaca; } .pl .c.CAL { background: #fed7aa; } .pl .c.S { background: #fff; } .pl .c.rem { background: #f1f5f9; border-style: dashed; color: #94a3b8; }
+    .lg { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: .78rem; margin: 8px 0; } .lg i { display: inline-block; width: 14px; height: 14px; border: 1px solid #999; border-radius: 3px; vertical-align: -2px; margin-right: 4px; }
+    .ctl { display: grid; grid-template-columns: 1.4fr 1fr 70px auto; gap: 6px; align-items: end; margin-bottom: 6px; }
+    .ctl button { padding: 8px 10px; } textarea.dat { width: 100%; min-height: 110px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .85rem; }
+    #sheet { display: none; }
+    .side { display: none; } .sync { font-size: .78rem; color: var(--muted); margin: 4px 0; }
+    @media (max-width: 560px) { .ctl { grid-template-columns: 1fr 1fr; } .pl .c { font-size: .55rem; min-height: 30px; } }
+    @media print {
+      @page { size: A4 landscape; margin: 10mm 8mm; } .container > *:not(#sheet) { display: none !important; }
+      #sheet { display: block !important; color: #000; background: #fff; }
+      .pg { height: 186mm; display: flex; flex-direction: column; break-after: page; } .pg:last-child { break-after: auto; }
+      .pg h1 { margin: 0; text-align: center; font-size: 15pt; } .pg h2 { margin: 2px 0 6px; text-align: center; font-size: 12pt; font-weight: 600; }
+      .pg .mn { flex: 1; display: grid; grid-template-columns: minmax(0,1.4fr) minmax(0,1fr); gap: 6mm; min-height: 0; }
+      .pg .side { display: block; } .pg h1, .pg h2 { color: #000 !important; } .pg .mn > div:first-child { display: flex; flex-direction: column; min-height: 0; } .pg .pl { flex: 1; min-height: 0; } .pg .pl .c, .pg .pl .c.blank, .pg .pl .c.NC, .pg .pl .c.PC, .pg .pl .c.CAL, .pg .pl .c.S { background: #fff !important; min-height: 0; font-size: 8.5pt; border: 1px solid #000; border-radius: 0; }
+      .pg .pl .c.blank, .pg .pl .c.NC, .pg .pl .c.PC, .pg .pl .c.CAL { font-weight: 800; border: 2px solid #000; } .pg .pl .c.rem { border: 1px dashed #777; background: #fff !important; }
+      .pg .pl .h { font-size: 9pt; color: #000; }
+      .pg .lg { font-size: 8pt; } .pg .lg i { display: none; }
+      .pg .side table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 8pt; margin-bottom: 4mm; } .pg .side th, .pg .side td { border: 1px solid #000; padding: 2px 4px; text-align: left; height: 6.2mm; } .pg .side th { background: #fff; font-weight: 800; }
+      .pg .side h3 { margin: 0 0 2px; font-size: 9.5pt; }
+      .pg .ft { display: flex; justify-content: space-between; font-size: 9.5pt; border-top: 1px solid #000; padding-top: 3px; margin-top: 4px; }
+    }
+
+    @media print { .no-print-x { display: none !important; } }
+  </style>
+  <script src="../js/common.js" defer></script>
+  <script src="../js/auth.js" defer></script>
+</head>
+<body data-theme="elisa">
+  <div class="container mid">
+    <a href="../index.html" class="back-link">← Back to Viro Calculator</a>
+    <div class="page-head">
+      <img src="../icons/icon-192.png" alt="" />
+      <div class="titles"><h1>Viro Calculator</h1><span class="page-chip">ELISA Plate Layout Designer</span></div>
+    </div>
+
+    <div class="no-print-x">
+      <div class="sync" id="sync"></div>
+      <h2>1. Kit profile</h2>
+      <div class="row">
+        <div class="field"><label>Saved kit layouts</label><select id="pSel"></select></div>
+        <div class="field"><label>Kit / assay name</label><input id="pName" type="text" /></div>
+      </div>
+      <div class="action-row"><button type="button" class="secondary" id="pNew">+ New kit layout</button><button type="button" class="secondary" id="pDup">Duplicate</button><button type="button" class="secondary" id="pDel">Delete</button></div>
+      <h3>Controls (placed first, in this order)</h3>
+      <div id="ctls"></div>
+      <div class="action-row"><button type="button" class="secondary" id="cAdd">+ Add control</button></div>
+      <div class="row">
+        <div class="field"><label>Fill direction</label><select id="dir"><option value="col">Down columns (A1, B1 … H1, A2 …)</option><option value="row">Across rows (A1, A2 … A12, B1 …)</option></select></div>
+        <div class="field"><label>Gap after controls</label><select id="gap"><option value="0">No gap</option><option value="1">Leave 1 well empty</option><option value="line">Start samples on a new column / row</option></select></div>
+        <div class="field"><label>Sample replicates</label><select id="rep"><option value="1">Singlicate</option><option value="2">Duplicate</option><option value="3">Triplicate</option></select></div>
+        <div class="field"><label>Controls on every plate</label><select id="every"><option value="1">Yes — repeat on each plate</option><option value="0">First plate only</option></select></div>
+      </div>
+      <h3>Procedure table (printed beside the plate)</h3>
+      <div id="procs"></div>
+      <div class="action-row"><button type="button" class="secondary" id="prAdd">+ Add step</button></div>
+      <div class="row"><div class="field"><label>Wash rows to print</label><input id="wn" type="number" min="0" max="10" /></div><div class="field"><label>Wash cycles per wash</label><input id="wc" type="number" min="1" /></div></div>
+      <h2>2. Samples</h2>
+      <div class="row">
+        <div class="field"><label>Number of samples (auto-number)</label><input id="ns" type="number" min="0" value="40" /></div>
+        <div class="field"><label>Prefix</label><input id="pre" type="text" value="S" /></div>
+        <div class="field"><label>Start number</label><input id="st" type="number" value="1" /></div>
+      </div>
+      <div class="field"><label>…or paste sample IDs (one per line, from Excel) — overrides auto-number</label><textarea class="dat" id="paste" placeholder="AA0001&#10;AA0002"></textarea></div>
+      <h2>3. Sheet details</h2>
+      <div class="row">
+        <div class="field"><label>Header</label><input id="dLab" type="text" /></div>
+        <div class="field"><label>Date</label><input id="dDate" type="date" /></div>
+        <div class="field"><label>Test ID</label><input id="dTid" type="text" /></div>
+      </div>
+      <h2>Plate layout</h2>
+      <div id="sum" class="hint"></div><div id="plates"></div>
+      <div class="action-row"><button type="button" id="prt">Print (landscape, one page per plate)</button><button type="button" class="secondary" id="cp">Copy layout as table</button></div>
+    </div>
+    <div id="sheet"></div>
+
+    <div class="version-tag">Viro Calculator • v5.9</div>
+  </div>
+  <script>
+  window.addEventListener('DOMContentLoaded', () => {
+
+    const { $, esc } = VC, KEY = 'viro_elisa_layout', ROWS = 'ABCDEFGH';
+    const uid = () => 'k' + Math.random().toString(36).slice(2, 8);
+    const TYPES = [['blank', 'Blank'], ['NC', 'Negative control'], ['PC', 'Positive control'], ['CAL', 'Calibrator / standard']];
+    const PR = () => ({ proc: [{ s: 'Add diluent / samples / controls', v: '100 µL', t: '' }, { s: 'Incubate', v: '', t: '60 min, 37 °C' }, { s: 'Wash', v: '', t: '' }, { s: 'Add conjugate', v: '100 µL', t: '' }, { s: 'Incubate', v: '', t: '30 min, 37 °C' }, { s: 'Wash', v: '', t: '' }, { s: 'Add substrate (TMB)', v: '100 µL', t: '15 min, dark' }, { s: 'Add stop solution', v: '100 µL', t: '' }, { s: 'Read OD', v: '', t: '450 nm' }], wash: 3, cyc: 5 });
+    const starter = () => ({ id: uid(), name: 'New kit', ctl: [{ l: 'Blank', t: 'blank', n: 1 }, { l: 'NC', t: 'NC', n: 3 }, { l: 'PC', t: 'PC', n: 2 }], dir: 'col', gap: '0', rep: '1', every: '1', ...PR() });
+    const calKit = () => ({ id: uid(), name: 'Quantitative kit (calibrators in duplicate)', ctl: [{ l: 'Blank', t: 'blank', n: 1 }, { l: 'CAL1', t: 'CAL', n: 2 }, { l: 'CAL2', t: 'CAL', n: 2 }, { l: 'CAL3', t: 'CAL', n: 2 }, { l: 'CAL4', t: 'CAL', n: 2 }, { l: 'NC', t: 'NC', n: 1 }, { l: 'PC', t: 'PC', n: 1 }], dir: 'col', gap: '0', rep: '1', every: '1', ...PR() });
+    const mkDef = () => { const a = starter(); a.name = 'Generic ELISA (Blank, NC×3, PC×2)'; return { profiles: [a, calKit()], cur: a.id, savedAt: 0 }; };
+    let D = VC.store.get(KEY, null); if (!D || !D.profiles || !D.profiles.length) D = mkDef();
+    let IN = VC.store.get(KEY + '_in', { ns: 40, pre: 'S', st: 1, paste: '' });
+    const DET = Object.assign({ lab: 'MANIPAL INSTITUTE OF VIROLOGY', date: '', tid: '' }, VC.store.get('viro_sheet_det', {}));
+    D.profiles.forEach(p => { if (!p.proc) Object.assign(p, PR()); });
+    const P = () => D.profiles.find(p => p.id === D.cur) || D.profiles[0];
+    /* ---- sync ---- */
+    let push = null, timer = null;
+    const setSync = (c, t) => $('sync').textContent = t;
+    function save() { D.savedAt = Date.now(); VC.store.set(KEY, D); if (push) { setSync('', 'Saving…'); clearTimeout(timer); timer = setTimeout(push, 600); } }
+    let unsub = null;
+    if (window.VCAuth) VCAuth.onState(st => {
+      if (unsub) { unsub(); unsub = null; } push = null;
+      const ref = VCAuth.docRef('elisa_layouts'), FS = VCAuth.fs;
+      if (!ref) { setSync('', st.user ? 'Join a department to share kit layouts — saved on this device' : 'Sign in to share kit layouts with your department — saved on this device'); return; }
+      push = () => FS.setDoc(ref, { json: JSON.stringify(D), savedAt: D.savedAt }).then(() => setSync('', '🔒 Synced with ' + (st.deptName || st.dept)), () => setSync('', 'Sync failed — saved on this device'));
+      unsub = FS.onSnapshot(ref, snap => {
+        if (snap.metadata.hasPendingWrites) return;
+        if (!snap.exists()) { if (D.savedAt) push(); return; }
+        const r = snap.data();
+        if (r.savedAt > D.savedAt) { try { const nd = JSON.parse(r.json); if (nd && nd.profiles && nd.profiles.length) { const cu = D.cur; D = nd; D.cur = D.profiles.some(p => p.id === cu) ? cu : D.profiles[0].id; VC.store.set(KEY, D); fill(); } } catch (e) { /* ignore */ } setSync('', '🔒 Synced (updated from another device)'); }
+        else if (r.savedAt < D.savedAt) push(); else setSync('', '🔒 Synced with ' + (st.deptName || st.dept));
+      }, () => setSync('', 'No access — saved on this device'));
+    });
+    /* ---- layout engine ---- */
+    const pos = (i, dir) => dir === 'col' ? [i % 8, Math.floor(i / 8)] : [Math.floor(i / 12), i % 12];
+    function samples() {
+      const pl = IN.paste.split(/\r?\n/).map(s => s.trim()).filter(Boolean); if (pl.length) return pl;
+      return Array.from({ length: Math.max(0, +IN.ns || 0) }, (_, i) => (IN.pre || '') + ((+IN.st || 0) + i));
+    }
+    function ctlWells(p) { const a = []; p.ctl.forEach(c => { const n = Math.max(1, +c.n || 1); for (let i = 0; i < n; i++) a.push({ t: c.t, l: n > 1 && c.t !== 'CAL' ? c.l + (i + 1) : c.l }); }); return a; }
+    function layout() {
+      const p = P(), S = samples(), reps = +p.rep || 1, plates = [], cw = ctlWells(p), line = p.dir === 'col' ? 8 : 12;
+      let si = 0, first = true, guard = 0;
+      while ((si < S.length || first) && guard++ < 200) {
+        const cells = Array(96).fill(null); let i = 0;
+        if (first || p.every === '1') { cw.forEach(w => { if (i < 96) cells[i++] = { ...w }; }); if (cw.length) { if (p.gap === '1') i++; else if (p.gap === 'line' && i % line) i += line - (i % line); } }
+        while (si < S.length && i + reps <= 96) { for (let r = 0; r < reps; r++) cells[i++] = { t: 'S', l: S[si], r: reps > 1 ? r + 1 : 0 }; si++; }
+        const grid = Array.from({ length: 8 }, () => Array(12).fill(null)); cells.forEach((c, k) => { if (c) { const [r, cc] = pos(k, p.dir); grid[r][cc] = c; } });
+        plates.push({ grid, n: cells.filter(Boolean).length }); first = false;
+        if (!cw.length && !S.length) break;
+      }
+      return { plates, S, p, cw };
+    }
+    function plateHtml(g, print) {
+      let h = '<div class="pl"><div class="h"></div>' + Array.from({ length: 12 }, (_, i) => `<div class="h">${i + 1}</div>`).join('');
+      for (let r = 0; r < 8; r++) { h += `<div class="h">${ROWS[r]}</div>`; for (let c = 0; c < 12; c++) { const x = g[r][c]; h += x ? `<div class="c ${x.t}" title="${ROWS[r]}${c + 1}">${esc(x.l)}${x.r ? `<small>·${x.r}</small>` : ''}</div>` : '<div class="c rem"></div>'; } }
+      return h + '</div>';
+    }
+    const LEG = '<div class="lg"><span><i style="background:#e5e7eb"></i>Blank</span><span><i style="background:#bfdbfe"></i>Negative control</span><span><i style="background:#fecaca"></i>Positive control</span><span><i style="background:#fed7aa"></i>Calibrator</span><span><i style="background:#fff"></i>Sample</span></div>';
+    function side(p) {
+      const pr = p.proc.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.s)}</td><td>${esc(r.v)}</td><td>${esc(r.t)}</td><td></td><td></td></tr>`).join('');
+      const w = Array.from({ length: Math.max(0, +p.wash || 0) }, (_, i) => `<tr><td>${i + 1}</td><td>${p.cyc || ''}</td><td></td><td></td><td></td></tr>`).join('');
+      return `<div class="side"><h3>Procedure</h3><table><tr><th>#</th><th>Step</th><th>Vol.</th><th>Time / temp</th><th>Start</th><th>End</th></tr>${pr}</table><h3>Washes</h3><table><tr><th>Wash</th><th>Cycles</th><th>Start time</th><th>End time</th><th>Initials</th></tr>${w}</table></div>`;
+    }
+    function draw() {
+      const L = layout(), n = L.plates.length;
+      $('sum').textContent = `${L.S.length} sample${L.S.length === 1 ? '' : 's'} × ${L.p.rep} replicate(s) + ${L.cw.length} control wells → ${n} plate${n === 1 ? '' : 's'}.` + (L.cw.length > 96 ? ' Controls exceed one plate!' : '');
+      $('plates').innerHTML = L.plates.map((pt, i) => `<h3>Plate ${i + 1} of ${n} <span class="hint">(${pt.n} wells used)</span></h3>${plateHtml(pt.grid)}`).join('') + LEG;
+      const d = DET.date ? new Date(DET.date).toLocaleDateString('en-GB') : '';
+      $('sheet').innerHTML = L.plates.map((pt, i) => `<div class="pg"><h1>${esc(DET.lab)}</h1><h2>${esc(L.p.name)} — ELISA plate layout${n > 1 ? ` (Plate ${i + 1} of ${n})` : ''}</h2><div class="mn"><div>${plateHtml(pt.grid)}${LEG}</div>${side(L.p)}</div><div class="ft"><span>Date: ${esc(d)}</span><span>Test ID: ${esc(DET.tid)}</span><span>Plate ${i + 1} / ${n}</span></div></div>`).join('');
+    }
+    /* ---- UI ---- */
+    function fill() {
+      const p = P();
+      $('pSel').innerHTML = D.profiles.map(x => `<option value="${x.id}" ${x.id === p.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
+      $('pName').value = p.name; ['dir', 'gap', 'rep', 'every'].forEach(k => $(k).value = p[k]);
+      $('wn').value = p.wash; $('wc').value = p.cyc; procs(); ctls(); draw();
+    }
+    function procs() {
+      const p = P();
+      $('procs').innerHTML = p.proc.map((r, i) => `<div class="ctl" style="grid-template-columns:1.6fr .8fr 1fr auto"><div class="field"><label>Step</label><input data-p="${i}.s" value="${esc(r.s)}" /></div><div class="field"><label>Volume</label><input data-p="${i}.v" value="${esc(r.v)}" /></div><div class="field"><label>Time / temp</label><input data-p="${i}.t" value="${esc(r.t)}" /></div><div style="display:flex;gap:4px"><button type="button" class="secondary" data-pm="${i}.-1">↑</button><button type="button" class="secondary" data-pm="${i}.1">↓</button><button type="button" class="secondary" data-pr="${i}">✕</button></div></div>`).join('');
+      $('procs').querySelectorAll('[data-p]').forEach(e => e.addEventListener('input', () => { const [i, k] = e.dataset.p.split('.'); p.proc[i][k] = e.value; save(); draw(); }));
+      $('procs').querySelectorAll('[data-pr]').forEach(e => e.addEventListener('click', () => { p.proc.splice(+e.dataset.pr, 1); save(); procs(); draw(); }));
+      $('procs').querySelectorAll('[data-pm]').forEach(e => e.addEventListener('click', () => { const [i, d] = e.dataset.pm.split('.').map(Number), j = i + d; if (j < 0 || j >= p.proc.length) return;[p.proc[i], p.proc[j]] = [p.proc[j], p.proc[i]]; save(); procs(); draw(); }));
+    }
+    function ctls() {
+      const p = P();
+      $('ctls').innerHTML = p.ctl.map((c, i) => `<div class="ctl"><div class="field"><label>Label</label><input data-c="${i}.l" value="${esc(c.l)}" /></div><div class="field"><label>Type</label><select data-c="${i}.t">${TYPES.map(([a, b]) => `<option value="${a}" ${a === c.t ? 'selected' : ''}>${b}</option>`).join('')}</select></div><div class="field"><label>Wells</label><input data-c="${i}.n" type="number" min="1" value="${c.n}" /></div><div style="display:flex;gap:4px"><button type="button" class="secondary" data-mv="${i}.-1">↑</button><button type="button" class="secondary" data-mv="${i}.1">↓</button><button type="button" class="secondary" data-rm="${i}">✕</button></div></div>`).join('');
+      $('ctls').querySelectorAll('[data-c]').forEach(e => { const h = () => { const [i, k] = e.dataset.c.split('.'); p.ctl[i][k] = k === 'n' ? Math.max(1, +e.value || 1) : e.value; save(); draw(); }; e.addEventListener('input', h); e.addEventListener('change', h); });
+      $('ctls').querySelectorAll('[data-rm]').forEach(e => e.addEventListener('click', () => { p.ctl.splice(+e.dataset.rm, 1); save(); ctls(); draw(); }));
+      $('ctls').querySelectorAll('[data-mv]').forEach(e => e.addEventListener('click', () => { const [i, d] = e.dataset.mv.split('.').map(Number), j = i + d; if (j < 0 || j >= p.ctl.length) return;[p.ctl[i], p.ctl[j]] = [p.ctl[j], p.ctl[i]]; save(); ctls(); draw(); }));
+    }
+    $('pSel').addEventListener('change', () => { D.cur = $('pSel').value; save(); fill(); });
+    $('pName').addEventListener('input', () => { P().name = $('pName').value; save(); draw(); const o = $('pSel').selectedOptions[0]; if (o) o.textContent = P().name; });
+    ['dir', 'gap', 'rep', 'every'].forEach(k => $(k).addEventListener('change', () => { P()[k] = $(k).value; save(); draw(); }));
+    $('pNew').addEventListener('click', () => { const p = starter(); D.profiles.push(p); D.cur = p.id; save(); fill(); $('pName').select(); });
+    $('pDup').addEventListener('click', () => { const p = JSON.parse(JSON.stringify(P())); p.id = uid(); p.name += ' (copy)'; D.profiles.push(p); D.cur = p.id; save(); fill(); });
+    $('pDel').addEventListener('click', () => { if (D.profiles.length < 2) { alert('Keep at least one kit layout.'); return; } if (!confirm('Delete "' + P().name + '"?')) return; D.profiles = D.profiles.filter(x => x.id !== D.cur); D.cur = D.profiles[0].id; save(); fill(); });
+    $('prAdd').addEventListener('click', () => { P().proc.push({ s: '', v: '', t: '' }); save(); procs(); draw(); });
+    $('wn').addEventListener('input', () => { P().wash = +$('wn').value || 0; save(); draw(); }); $('wc').addEventListener('input', () => { P().cyc = +$('wc').value || 0; save(); draw(); });
+    $('cAdd').addEventListener('click', () => { P().ctl.push({ l: 'NC', t: 'NC', n: 1 }); save(); ctls(); draw(); });
+    [['ns', 'ns'], ['pre', 'pre'], ['st', 'st'], ['paste', 'paste']].forEach(([id, k]) => { $(id).value = IN[k]; $(id).addEventListener('input', () => { IN[k] = $(id).value; VC.store.set(KEY + '_in', IN); draw(); }); });
+    [['dLab', 'lab'], ['dDate', 'date'], ['dTid', 'tid']].forEach(([id, k]) => { $(id).value = DET[k]; $(id).addEventListener('input', () => { DET[k] = $(id).value; VC.store.set('viro_sheet_det', DET); draw(); }); });
+    $('prt').addEventListener('click', () => window.print());
+    $('cp').addEventListener('click', () => { const L = layout(); VC.copy(L.plates.map((pt, i) => `Plate ${i + 1}\t` + Array.from({ length: 12 }, (_, c) => c + 1).join('\t') + '\n' + pt.grid.map((r, ri) => ROWS[ri] + '\t' + r.map(x => x ? x.l : '').join('\t')).join('\n')).join('\n\n'), $('cp')); });
+    fill();
+
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js');
+  });
+  </script>
+</body>
+</html>

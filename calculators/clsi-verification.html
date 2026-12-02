@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CLSI Method Verification Calculator — Viro Calculator</title>
+  <link rel="manifest" href="../manifest.json" />
+  <link rel="icon" href="../icons/favicon-48.png" type="image/png" sizes="48x48" />
+  <link rel="icon" href="../icons/icon-192.png" type="image/png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="ViroCalc" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#0f4c81" />
+  <link rel="stylesheet" href="../css/main.css" />
+  <link rel="stylesheet" href="../css/shell.css" />
+  <script src="../js/shell.js" defer></script>
+  <style>
+
+    .tabs2 { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 12px; padding-bottom: 4px; }
+    .tabs2 button { white-space: nowrap; padding: 8px 14px; } .tabs2 button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+    textarea.dat { width: 100%; min-height: 110px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .85rem; }
+    .lvl { border: 1px solid var(--line, #d6dde8); border-radius: 12px; padding: 10px; margin: 10px 0; }
+    .twrap { overflow-x: auto; } .twrap table { min-width: 420px; }
+    .pass { color: #15803d; font-weight: 800; } .fail { color: #b91c1c; font-weight: 800; }
+    .sec { margin-top: 18px; } .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
+    .charts svg { width: 100%; height: auto; background: #fff; border: 1px solid #d6dde8; border-radius: 8px; }
+    #sheet { display: none; } .sig { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 40px; }
+    .sig div { border-top: 1px solid #000; padding-top: 4px; font-size: .8rem; }
+    .rh { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 18px; font-size: .88rem; margin: 8px 0 12px; }
+    .rep h1 { font-size: 1.25rem; margin: 0; } .rep h2 { font-size: 1rem; margin: 14px 0 6px; border-bottom: 1px solid #999; }
+    .rep table { border-collapse: collapse; width: 100%; font-size: .78rem; } .rep td, .rep th { border: 1px solid #999; padding: 3px 5px; text-align: left; }
+    .rep .charts svg { border: 0; }
+    @media print { @page { size: A4 portrait; margin: 12mm; } .container > *:not(#sheet) { display: none !important; } #sheet { display: block !important; color: #000; } .no-print-x { display: none !important; } .rep h2 { break-after: avoid; } .rep .charts, .rep table { break-inside: avoid; } }
+
+    @media print { .no-print-x { display: none !important; } }
+  </style>
+  <script src="../js/common.js" defer></script>
+</head>
+<body data-theme="titer">
+  <div class="container mid">
+    <a href="../index.html" class="back-link">← Back to Viro Calculator</a>
+    <div class="page-head">
+      <img src="../icons/icon-192.png" alt="" />
+      <div class="titles"><h1>Viro Calculator</h1><span class="page-chip">CLSI Method Verification (NABL / ISO 15189)</span></div>
+    </div>
+
+    <div class="no-print-x">
+      <div class="row">
+        <div class="field"><label>Laboratory</label><input id="h_lab" data-h="lab" type="text" /></div>
+        <div class="field"><label>Analyzer / method</label><input id="h_an" data-h="an" type="text" /></div>
+        <div class="field"><label>Analyte</label><input id="h_ana" data-h="ana" type="text" /></div>
+        <div class="field"><label>Unit</label><input id="h_unit" data-h="unit" type="text" /></div>
+        <div class="field"><label>Reagent lot</label><input id="h_lot" data-h="lot" type="text" /></div>
+        <div class="field"><label>Date</label><input id="h_date" data-h="date" type="date" /></div>
+        <div class="field"><label>Verified by</label><input id="h_by" data-h="by" type="text" /></div>
+      </div>
+      <div class="tabs2" id="tabs"></div>
+      <div id="p_prec"></div><div id="p_lin"></div><div id="p_cmp"></div><div id="p_rep"></div>
+      <p class="hint">Calculations follow CLSI EP15-A3 (precision &amp; bias), EP06 (linearity) and EP09 (method comparison). Results are decision support for method verification under ISO 15189 / NABL; the final judgement stays with the laboratory director.</p>
+    </div>
+    <div id="sheet" class="rep"></div>
+
+    <div class="version-tag">Viro Calculator • v5.9</div>
+  </div>
+  <script>
+  window.addEventListener('DOMContentLoaded', () => {
+
+    const { $, esc } = VC, KEY = 'viro_clsi';
+    const f = (x, d = 3) => (x === null || x === undefined || !isFinite(x)) ? '—' : (+x).toFixed(d).replace(/\.?0+$/, '') || '0';
+    /* ---------- special functions ---------- */
+    function lg(x) { const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5]; let y = x, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (let j = 0; j < 6; j++) s += c[j] / ++y; return -t + Math.log(2.5066282746310005 * s / x); }
+    function gP(a, x) { if (x <= 0) return 0; if (x < a + 1) { let ap = a, s = 1 / a, d = s; for (let n = 0; n < 500; n++) { ap++; d *= x / ap; s += d; if (Math.abs(d) < Math.abs(s) * 1e-14) break; } return s * Math.exp(-x + a * Math.log(x) - lg(a)); } let b = x + 1 - a, c = 1e300, d = 1 / b, h = d; for (let i = 1; i < 500; i++) { const an = -i * (i - a); b += 2; d = an * d + b; if (Math.abs(d) < 1e-300) d = 1e-300; c = b + an / c; if (Math.abs(c) < 1e-300) c = 1e-300; d = 1 / d; const de = d * c; h *= de; if (Math.abs(de - 1) < 1e-14) break; } return 1 - Math.exp(-x + a * Math.log(x) - lg(a)) * h; }
+    function chiq(p, k) { let lo = 0, hi = Math.max(10, k * 4); while (gP(k / 2, hi / 2) < p) hi *= 2; for (let i = 0; i < 100; i++) { const m = (lo + hi) / 2; if (gP(k / 2, m / 2) < p) lo = m; else hi = m; } return (lo + hi) / 2; }
+    function bcf(a, b, x) { let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < 1e-300) d = 1e-300; d = 1 / d; let h = d; for (let m = 1; m <= 300; m++) { const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < 1e-300) d = 1e-300; c = 1 + aa / c; if (Math.abs(c) < 1e-300) c = 1e-300; d = 1 / d; h *= d * c; aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < 1e-300) d = 1e-300; c = 1 + aa / c; if (Math.abs(c) < 1e-300) c = 1e-300; d = 1 / d; const de = d * c; h *= de; if (Math.abs(de - 1) < 1e-14) break; } return h; }
+    function bi(x, a, b) { if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lg(a + b) - lg(a) - lg(b) + a * Math.log(x) + b * Math.log(1 - x)); return x < (a + 1) / (a + b + 2) ? bt * bcf(a, b, x) / a : 1 - bt * bcf(b, a, 1 - x) / b; }
+    const tcdf = (t, v) => { const p = 0.5 * bi(v / (v + t * t), v / 2, .5); return t > 0 ? 1 - p : p; };
+    function tq(p, v) { let lo = 0, hi = 1000; for (let i = 0; i < 100; i++) { const m = (lo + hi) / 2; if (tcdf(m, v) < p) lo = m; else hi = m; } return (lo + hi) / 2; }
+    /* ---------- helpers ---------- */
+    const nums = s => String(s || '').split(/[\s,;]+/).filter(Boolean).map(Number).filter(isFinite);
+    const rows = s => String(s || '').split(/\r?\n/).map(nums).filter(r => r.length);
+    const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+    const sd = a => { const m = mean(a); return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / (a.length - 1)); };
+    const ok = (b, t1 = 'PASS', t2 = 'FAIL') => `<span class="${b ? 'pass' : 'fail'}">${b ? t1 : t2}</span>`;
+    function solve(A, b) { const n = b.length; for (let i = 0; i < n; i++) { let m = i; for (let r = i + 1; r < n; r++) if (Math.abs(A[r][i]) > Math.abs(A[m][i])) m = r;[A[i], A[m]] = [A[m], A[i]];[b[i], b[m]] = [b[m], b[i]]; if (Math.abs(A[i][i]) < 1e-14) return null; for (let r = i + 1; r < n; r++) { const k = A[r][i] / A[i][i]; for (let c = i; c < n; c++) A[r][c] -= k * A[i][c]; b[r] -= k * b[i]; } } const x = Array(n).fill(0); for (let i = n - 1; i >= 0; i--) { let s = b[i]; for (let c = i + 1; c < n; c++) s -= A[i][c] * x[c]; x[i] = s / A[i][i]; } return x; }
+    function polyfit(xs, ys, k) { const sc = Math.max(...xs.map(Math.abs)) || 1, X = xs.map(x => x / sc), A = [], b = []; for (let i = 0; i <= k; i++) { A.push([]); b.push(0); for (let j = 0; j <= k; j++) A[i].push(X.reduce((s, x) => s + x ** (i + j), 0)); b[i] = X.reduce((s, x, n) => s + ys[n] * x ** i, 0); } const c = solve(A, b); if (!c) return null; return x => c.reduce((s, ci, i) => s + ci * (x / sc) ** i, 0); }
+    function ticks(lo, hi, n = 5) { const span = (hi - lo) || 1, st0 = span / n, mag = 10 ** Math.floor(Math.log10(st0)), st = [1, 2, 5, 10].map(m => m * mag).find(s => s >= st0); const a = Math.floor(lo / st) * st, out = []; for (let v = a; v <= hi + st * .5; v += st) out.push(+v.toFixed(10)); return out; }
+    function chart(o) {                                   // o: pts[[x,y]], lines[[x1,y1,x2,y2,color,dash]], curves[[fn,color]], xl, yl, title
+      const W = 420, H = 320, L = 54, R = 12, T = 26, B = 40, all = o.pts.concat((o.lines || []).flatMap(l => [[l[0], l[1]], [l[2], l[3]]]));
+      let x0 = Math.min(...all.map(p => p[0])), x1 = Math.max(...all.map(p => p[0])), y0 = Math.min(...all.map(p => p[1])), y1 = Math.max(...all.map(p => p[1]));
+      if (o.sq) { x0 = y0 = Math.min(x0, y0); x1 = y1 = Math.max(x1, y1); } const px = (x1 - x0) * .06 || 1, py = (y1 - y0) * .08 || 1; x0 -= px; x1 += px; y0 -= py; y1 += py;
+      const tx = ticks(x0, x1), ty = ticks(y0, y1), sx = x => L + (x - x0) / (x1 - x0) * (W - L - R), sy = y => H - B - (y - y0) / (y1 - y0) * (H - T - B);
+      let s = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" font-size="10"><text x="${W / 2}" y="15" text-anchor="middle" font-weight="700" font-size="12" fill="#111">${esc(o.title)}</text>`;
+      tx.forEach(v => { if (v >= x0 && v <= x1) s += `<line x1="${sx(v)}" x2="${sx(v)}" y1="${T}" y2="${H - B}" stroke="#e5e7eb"/><text x="${sx(v)}" y="${H - B + 13}" text-anchor="middle" fill="#444">${f(v, 3)}</text>`; });
+      ty.forEach(v => { if (v >= y0 && v <= y1) s += `<line y1="${sy(v)}" y2="${sy(v)}" x1="${L}" x2="${W - R}" stroke="#e5e7eb"/><text x="${L - 4}" y="${sy(v) + 3}" text-anchor="end" fill="#444">${f(v, 3)}</text>`; });
+      s += `<rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="none" stroke="#888"/>`;
+      (o.lines || []).forEach(l => s += `<line x1="${sx(l[0])}" y1="${sy(l[1])}" x2="${sx(l[2])}" y2="${sy(l[3])}" stroke="${l[4] || '#dc2626'}" stroke-width="1.5" ${l[5] ? 'stroke-dasharray="5 4"' : ''}/>`);
+      (o.curves || []).forEach(([fn, col]) => { let d = ''; for (let i = 0; i <= 60; i++) { const x = x0 + (x1 - x0) * i / 60, y = fn(x); if (y >= y0 && y <= y1) d += (d ? 'L' : 'M') + sx(x).toFixed(1) + ' ' + sy(y).toFixed(1); } s += `<path d="${d}" fill="none" stroke="${col}" stroke-width="1.5"/>`; });
+      o.pts.forEach(p => s += `<circle cx="${sx(p[0])}" cy="${sy(p[1])}" r="3.5" fill="#1d4ed8" fill-opacity=".75"/>`);
+      s += `<text x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle" fill="#111">${esc(o.xl)}</text><text transform="translate(12 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle" fill="#111">${esc(o.yl)}</text></svg>`; return s;
+    }
+    /* ---------- state ---------- */
+    const DEF = { h: {}, lv: [{ n: 'Level 1 (normal)', t: '', cr: '', cw: '', tea: '', d: '' }, { n: 'Level 2 (abnormal)', t: '', cr: '', cw: '', tea: '', d: '' }], lin: { d: '', rl: 90, rh: 110, dev: 5 }, cmp: { d: '', tea: '', lam: 1 }, tab: 'prec' };
+    let S = VC.store.get(KEY, null); if (!S || !S.lv) S = JSON.parse(JSON.stringify(DEF));
+    const save = () => VC.store.set(KEY, S);
+    /* ---------- precision & bias ---------- */
+    function precision() {
+      let html = '', any = false;
+      S.lv.forEach(L => {
+        const R = rows(L.d); if (!R.length) return; any = true; const name = esc(L.n || 'Level');
+        const D = R.length, r = R[0].length;
+        if (D < 2 || r < 2 || R.some(x => x.length !== r)) { html += `<h3>${name}</h3><div class="note err">Enter one line per day with the same number of replicates on every day (at least 2 days × 2 replicates; EP15-A3 recommends 5 days × 5 replicates).</div>`; return; }
+        const all = R.flat(), N = all.length, gm = mean(all), dm = R.map(mean);
+        const SSb = r * dm.reduce((s, m) => s + (m - gm) ** 2, 0), SSw = R.reduce((s, row, i) => s + row.reduce((a, x) => a + (x - dm[i]) ** 2, 0), 0);
+        const dfb = D - 1, dfw = D * (r - 1), MSb = SSb / dfb, MSw = SSw / dfw, Sr = Math.sqrt(MSw), Sb2 = Math.max(0, (MSb - MSw) / r), SWL = Math.sqrt(Sr * Sr + Sb2);
+        const swl2 = MSb / r + (r - 1) / r * MSw, dfwl = Sb2 > 0 ? swl2 ** 2 / ((MSb / r) ** 2 / dfb + ((r - 1) / r * MSw) ** 2 / dfw) : dfw;
+        const cr = parseFloat(L.cr), cw = parseFloat(L.cw), t = parseFloat(L.t), tea = parseFloat(L.tea);
+        const uvlR = cr > 0 ? cr * Math.sqrt(chiq(.95, dfw) / dfw) : null, uvlW = cw > 0 ? cw * Math.sqrt(chiq(.95, dfwl) / dfwl) : null;
+        let h = `<h3>${name}</h3><div class="twrap"><table class="tbl"><thead><tr><th>Parameter</th><th>Value</th><th>Claim</th><th>Upper verification limit</th><th>Result</th></tr></thead><tbody>`;
+        h += `<tr><td>Days × replicates (N)</td><td>${D} × ${r} (${N})</td><td></td><td></td><td></td></tr><tr><td>Grand mean</td><td>${f(gm, 4)}</td><td></td><td></td><td></td></tr>`;
+        h += `<tr><td>Repeatability SD (Sr)</td><td>${f(Sr, 4)} (CV ${f(Sr / gm * 100, 2)} %)</td><td>${cr > 0 ? f(cr, 4) : '—'}</td><td>${uvlR !== null ? f(uvlR, 4) + ` (df ${dfw})` : '—'}</td><td>${uvlR !== null ? ok(Sr <= uvlR, 'VERIFIED', 'NOT VERIFIED') : 'No claim entered'}</td></tr>`;
+        h += `<tr><td>Between-day SD (Sb)</td><td>${f(Math.sqrt(Sb2), 4)}</td><td></td><td></td><td></td></tr>`;
+        h += `<tr><td>Within-laboratory SD (S<sub>WL</sub>)</td><td>${f(SWL, 4)} (CV ${f(SWL / gm * 100, 2)} %)</td><td>${cw > 0 ? f(cw, 4) : '—'}</td><td>${uvlW !== null ? f(uvlW, 4) + ` (df ${f(dfwl, 1)})` : '—'}</td><td>${uvlW !== null ? ok(SWL <= uvlW, 'VERIFIED', 'NOT VERIFIED') : 'No claim entered'}</td></tr></tbody></table></div>`;
+        if (isFinite(t)) {
+          const bias = gm - t, pb = bias / t * 100, se = SWL / Math.sqrt(N), tv = tq(.975, dfwl), lo = bias - tv * se, hi = bias + tv * se;
+          h += `<div class="twrap"><table class="tbl"><thead><tr><th>Bias vs assigned value ${f(t, 4)}</th><th>Value</th><th>95 % CI of bias</th><th>Result</th></tr></thead><tbody><tr><td>Bias</td><td>${f(bias, 4)} (${f(pb, 2)} %)</td><td>${f(lo, 4)} to ${f(hi, 4)}</td><td>${ok(lo <= 0 && hi >= 0, 'No significant bias', 'Significant bias')}</td></tr>`;
+          if (tea > 0) h += `<tr><td>Allowable total error (TEa ${f(tea, 2)} %)</td><td>|bias| = ${f(Math.abs(pb), 2)} %</td><td></td><td>${ok(Math.abs(pb) <= tea, 'WITHIN TEa', 'EXCEEDS TEa')}</td></tr>`;
+          h += '</tbody></table></div>';
+        }
+        h += `<details class="no-print-x"><summary>ANOVA table</summary><div class="twrap"><table class="tbl"><thead><tr><th>Source</th><th>SS</th><th>df</th><th>MS</th></tr></thead><tbody><tr><td>Between days</td><td>${f(SSb, 5)}</td><td>${dfb}</td><td>${f(MSb, 5)}</td></tr><tr><td>Within days</td><td>${f(SSw, 5)}</td><td>${dfw}</td><td>${f(MSw, 5)}</td></tr></tbody></table></div></details>`;
+        html += h;
+      });
+      return `<div class="sec"><h2>1. Precision &amp; bias verification (CLSI EP15-A3)</h2>${any ? html : '<p class="hint">No precision data entered.</p>'}</div>`;
+    }
+    /* ---------- linearity ---------- */
+    function linearity() {
+      const R = rows(S.lin.d).filter(r => r.length >= 2); let h = '<div class="sec"><h2>2. Linearity / AMR verification (CLSI EP06)</h2>';
+      if (R.length < 3) return h + '<p class="hint">Enter at least 3 levels (expected value followed by replicate results).</p></div>';
+      const ex = R.map(r => r[0]), mm = R.map(r => mean(r.slice(1))), rl = +S.lin.rl, rh = +S.lin.rh, lim = +S.lin.dev;
+      const lf = polyfit(ex, mm, 1); if (!lf) return h + '<div class="note err">Could not fit: expected values must differ.</div></div>';
+      const fits = [1, 2, 3].filter(k => R.length > k + 1).map(k => { const fn = polyfit(ex, mm, k); if (!fn) return null; const res = mm.map((y, i) => y - fn(ex[i])), ssr = res.reduce((s, e) => s + e * e, 0), my = mean(mm), sst = mm.reduce((s, y) => s + (y - my) ** 2, 0), dev = ex.map((x, i) => (fn(x) - lf(x)) / (lf(x) || 1) * 100); return { k, fn, r2: 1 - ssr / sst, se: Math.sqrt(ssr / (R.length - k - 1)), maxd: Math.max(...dev.map(Math.abs)) }; }).filter(Boolean);
+      const b = lf(1) - lf(0), a = lf(0);
+      h += `<div class="twrap"><table class="tbl"><thead><tr><th>Level</th><th>Expected</th><th>Mean measured</th><th>Recovery %</th><th>Result</th></tr></thead><tbody>` + R.map((r, i) => { const rc = mm[i] / ex[i] * 100; return `<tr><td>${i + 1}</td><td>${f(ex[i], 4)}</td><td>${f(mm[i], 4)}</td><td>${f(rc, 1)}</td><td>${ok(rc >= rl && rc <= rh, 'OK', 'Out of range')}</td></tr>`; }).join('') + '</tbody></table></div>';
+      h += `<div class="twrap"><table class="tbl"><thead><tr><th>Polynomial fit</th><th>R²</th><th>Std. error of fit</th><th>Max deviation from linear fit</th></tr></thead><tbody>` + fits.map(x => `<tr><td>${['', '1st order (linear)', '2nd order', '3rd order'][x.k]}</td><td>${f(x.r2, 5)}</td><td>${f(x.se, 4)}</td><td>${x.k === 1 ? '—' : f(x.maxd, 2) + ' %'}</td></tr>`).join('') + '</tbody></table></div>';
+      const nl = fits.filter(x => x.k > 1), allRec = R.every((r, i) => mm[i] / ex[i] * 100 >= rl && mm[i] / ex[i] * 100 <= rh), nonlin = nl.some(x => x.maxd > lim);
+      h += `<p>Linear fit: y = ${f(b, 5)} x ${a < 0 ? '−' : '+'} ${f(Math.abs(a), 5)}. Recovery limits ${rl}–${rh} %; allowable non-linearity ${lim} %.</p><p><b>Conclusion:</b> ${ok(allRec && !nonlin, 'LINEAR over the verified range', 'LINEARITY NOT DEMONSTRATED')} ${!allRec ? '(recovery outside limits at one or more levels)' : ''} ${nonlin ? '(higher-order fit deviates beyond the allowable limit)' : ''}</p>`;
+      const cols = ['#16a34a', '#d97706', '#7c3aed'];
+      h += `<div class="charts">${chart({ title: 'Linearity: measured vs expected', xl: 'Expected', yl: 'Mean measured', pts: ex.map((x, i) => [x, mm[i]]), curves: [[lf, '#dc2626']].concat(nl.map((x, i) => [x.fn, cols[i]])) })}${chart({ title: 'Recovery (%) per level', xl: 'Expected', yl: 'Recovery %', pts: ex.map((x, i) => [x, mm[i] / x * 100]), lines: [[Math.min(...ex), rl, Math.max(...ex), rl, '#dc2626', 1], [Math.min(...ex), rh, Math.max(...ex), rh, '#dc2626', 1], [Math.min(...ex), 100, Math.max(...ex), 100, '#16a34a']] })}</div><p class="hint">Red = linear fit; green/orange/purple = 2nd/3rd-order fits.</p></div>`;
+      return h;
+    }
+    /* ---------- method comparison ---------- */
+    function comparison() {
+      const R = rows(S.cmp.d).filter(r => r.length >= 2); let h = '<div class="sec"><h2>3. Method comparison (CLSI EP09)</h2>';
+      if (R.length < 5) return h + '<p class="hint">Enter at least 5 paired results (reference method, test method), one pair per line. EP09 recommends ≥ 40 samples.</p></div>';
+      const x = R.map(r => r[0]), y = R.map(r => r[1]), n = x.length, mx = mean(x), my = mean(y);
+      const sxx = x.reduce((s, v) => s + (v - mx) ** 2, 0), syy = y.reduce((s, v) => s + (v - my) ** 2, 0), sxy = x.reduce((s, v, i) => s + (v - mx) * (y[i] - my), 0);
+      if (!sxx) return h + '<div class="note err">Reference values are all identical.</div></div>';
+      const r = sxy / Math.sqrt(sxx * syy), sl = sxy / sxx, ic = my - sl * mx, sres = Math.sqrt((syy - sl * sxy) / (n - 2)), tv = tq(.975, n - 2), seS = sres / Math.sqrt(sxx), seI = sres * Math.sqrt(1 / n + mx * mx / sxx);
+      const lam = +S.cmp.lam || 1, dS = (syy - lam * sxx + Math.sqrt((syy - lam * sxx) ** 2 + 4 * lam * sxy * sxy)) / (2 * sxy), dI = my - dS * mx;
+      const diff = y.map((v, i) => v - x[i]), md = mean(diff), sdd = sd(diff), pct = y.map((v, i) => (v - x[i]) / ((v + x[i]) / 2) * 100), mp = mean(pct), loA = md - 1.96 * sdd, hiA = md + 1.96 * sdd, tea = parseFloat(S.cmp.tea);
+      const sdp = sd(pct);
+      h += `<div class="twrap"><table class="tbl"><tbody><tr><td>Number of pairs</td><td>${n}</td></tr><tr><td>Correlation coefficient r (R²)</td><td>${f(r, 4)} (${f(r * r, 4)})</td></tr><tr><td>OLS slope (95 % CI)</td><td>${f(sl, 4)} (${f(sl - tv * seS, 4)} to ${f(sl + tv * seS, 4)})</td></tr><tr><td>OLS intercept (95 % CI)</td><td>${f(ic, 4)} (${f(ic - tv * seI, 4)} to ${f(ic + tv * seI, 4)})</td></tr><tr><td>Deming regression (λ = ${f(lam, 2)})</td><td>y = ${f(dS, 4)} x ${dI < 0 ? '−' : '+'} ${f(Math.abs(dI), 4)}</td></tr><tr><td>Standard error of estimate (Sy.x)</td><td>${f(sres, 4)}</td></tr><tr><td>Mean bias (test − reference)</td><td>${f(md, 4)} (${f(mp, 2)} %)</td></tr><tr><td>SD of differences</td><td>${f(sdd, 4)}</td></tr><tr><td>Bland-Altman 95 % limits of agreement</td><td>${f(loA, 4)} to ${f(hiA, 4)}</td></tr>${tea > 0 ? `<tr><td>Mean % bias vs TEa ${f(tea, 2)} %</td><td>${ok(Math.abs(mp) <= tea, 'WITHIN TEa', 'EXCEEDS TEa')} · ${pct.filter(v => Math.abs(v) <= tea).length}/${n} pairs within TEa</td></tr>` : ''}</tbody></table></div>`;
+      const mnx = Math.min(...x), mxx = Math.max(...x);
+      h += `<div class="charts">${chart({ title: 'Scatter with regression', xl: 'Reference method', yl: 'Test method', sq: 1, pts: x.map((v, i) => [v, y[i]]), lines: [[mnx, mnx, mxx, mxx, '#16a34a', 1], [mnx, sl * mnx + ic, mxx, sl * mxx + ic, '#dc2626']] })}${chart({ title: 'Bland-Altman (difference)', xl: 'Mean of two methods', yl: 'Test − reference', pts: x.map((v, i) => [(v + y[i]) / 2, diff[i]]), lines: [[Math.min(...x.map((v, i) => (v + y[i]) / 2)), md, Math.max(...x.map((v, i) => (v + y[i]) / 2)), md, '#16a34a'], [Math.min(...x.map((v, i) => (v + y[i]) / 2)), loA, Math.max(...x.map((v, i) => (v + y[i]) / 2)), loA, '#dc2626', 1], [Math.min(...x.map((v, i) => (v + y[i]) / 2)), hiA, Math.max(...x.map((v, i) => (v + y[i]) / 2)), hiA, '#dc2626', 1]] })}</div><p class="hint">Scatter: green dashed = identity, red = OLS fit. Bland-Altman: green = mean bias, red dashed = limits of agreement (mean ± 1.96 SD).</p></div>`;
+      return h;
+    }
+    /* ---------- sample data ---------- */
+    function sample(kind) {
+      const rnd = (() => { let s = 12345; return () => (s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296; })(), g = () => { let u = 0; for (let i = 0; i < 6; i++) u += rnd(); return (u - 3) / .7071; };
+      if (kind === 'prec') {
+        S.lv[0] = { n: 'Level 1 (normal)', t: '5.0', cr: '0.10', cw: '0.15', tea: '10', d: '' }; S.lv[1] = { n: 'Level 2 (abnormal)', t: '12.0', cr: '0.20', cw: '0.30', tea: '10', d: '' };
+        [[5.02, .07, .05], [12.05, .14, .1]].forEach((p, k) => { const L = []; for (let d = 0; d < 5; d++) { const off = g() * p[2]; L.push(Array.from({ length: 5 }, () => (p[0] + off + g() * p[1]).toFixed(2)).join('\t')); } S.lv[k].d = L.join('\n'); });
+      } else if (kind === 'lin') {
+        S.lin.d = [10, 25, 50, 100, 200, 300, 400].map(e => [e, ...[0, 1, 2].map(() => (e * (1 + g() * .003) + g() * .1).toFixed(1))].join('\t')).join('\n');
+      } else { const L = []; for (let i = 0; i < 40; i++) { const xx = 20 + rnd() * 380; L.push(xx.toFixed(1) + '\t' + (xx * 1.02 + 1.5 + g() * (2 + xx * .015)).toFixed(1)); } S.cmp.d = L.join('\n'); S.cmp.tea = S.cmp.tea || '10'; }
+      save(); build();
+    }
+    /* ---------- UI ---------- */
+    const TABS = [['prec', 'Precision & Bias'], ['lin', 'Linearity'], ['cmp', 'Method Comparison'], ['rep', 'Report']];
+    function build() {
+      document.querySelectorAll('[data-h]').forEach(e => e.value = S.h[e.dataset.h] || '');
+      $('tabs').innerHTML = TABS.map(([k, n]) => `<button type="button" class="secondary ${S.tab === k ? 'on' : ''}" data-t="${k}">${n}</button>`).join('');
+      $('tabs').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { S.tab = b.dataset.t; save(); build(); }));
+      ['prec', 'lin', 'cmp', 'rep'].forEach(k => $('p_' + k).style.display = S.tab === k ? '' : 'none');
+      $('p_prec').innerHTML = `<p class="hint">EP15-A3: run each level for 5 days × 5 replicates. Paste one line per day (replicates separated by space, tab or comma). Enter the manufacturer's claimed SDs to get the upper verification limits.</p><div class="action-row"><button type="button" class="secondary" id="sp">Load sample data</button><button type="button" class="secondary" id="al">+ Add level</button></div>` +
+        S.lv.map((L, i) => `<div class="lvl"><div class="row"><div class="field"><label>Level name</label><input data-l="${i}.n" value="${esc(L.n)}" /></div><div class="field"><label>Assigned / target value</label><input data-l="${i}.t" type="number" step="any" value="${esc(L.t)}" /></div><div class="field"><label>Claimed repeatability SD</label><input data-l="${i}.cr" type="number" step="any" value="${esc(L.cr)}" /></div><div class="field"><label>Claimed within-lab SD</label><input data-l="${i}.cw" type="number" step="any" value="${esc(L.cw)}" /></div><div class="field"><label>TEa (%)</label><input data-l="${i}.tea" type="number" step="any" value="${esc(L.tea)}" /></div></div><div class="field"><label>Results (one line per day)</label><textarea class="dat" data-l="${i}.d" placeholder="5.01 4.98 5.03 5.00 4.99">${esc(L.d)}</textarea></div>${S.lv.length > 1 ? `<button type="button" class="secondary" data-rm="${i}">Remove level</button>` : ''}</div>`).join('') + '<div id="r_prec"></div>';
+      $('p_lin').innerHTML = `<p class="hint">EP06: one line per level — expected value first, then the replicate results (space, tab or comma). Use 5–7 levels across the claimed range.</p><div class="action-row"><button type="button" class="secondary" id="sl">Load sample data</button></div><div class="row"><div class="field"><label>Recovery low (%)</label><input data-n="lin.rl" type="number" value="${S.lin.rl}" /></div><div class="field"><label>Recovery high (%)</label><input data-n="lin.rh" type="number" value="${S.lin.rh}" /></div><div class="field"><label>Allowable non-linearity (%)</label><input data-n="lin.dev" type="number" value="${S.lin.dev}" /></div></div><div class="field"><label>Expected, replicate 1, 2, 3…</label><textarea class="dat" data-n="lin.d" placeholder="10 10.2 9.9 10.1">${esc(S.lin.d)}</textarea></div><div id="r_lin"></div>`;
+      $('p_cmp').innerHTML = `<p class="hint">EP09: one pair per line — reference method value, then test method value (paste two columns from Excel).</p><div class="action-row"><button type="button" class="secondary" id="sc">Load sample data</button></div><div class="row"><div class="field"><label>TEa (%)</label><input data-n="cmp.tea" type="number" step="any" value="${esc(S.cmp.tea)}" /></div><div class="field"><label>Deming λ (error ratio)</label><input data-n="cmp.lam" type="number" step="any" value="${S.cmp.lam}" /></div></div><div class="field"><label>Reference, Test</label><textarea class="dat" data-n="cmp.d" placeholder="45.2 46.1">${esc(S.cmp.d)}</textarea></div><div id="r_cmp"></div>`;
+      $('p_rep').innerHTML = `<p>The NABL audit report combines all three studies, the header details above and signature blocks. Fill the header fields, then print or save as PDF.</p><div class="action-row"><button type="button" id="pr">Print / Export NABL report</button></div>`;
+      document.querySelectorAll('[data-l]').forEach(e => e.addEventListener('input', () => { const [i, k] = e.dataset.l.split('.'); S.lv[i][k] = e.value; save(); upd(); }));
+      document.querySelectorAll('[data-n]').forEach(e => e.addEventListener('input', () => { const [a, k] = e.dataset.n.split('.'); S[a][k] = e.value; save(); upd(); }));
+      document.querySelectorAll('[data-rm]').forEach(e => e.addEventListener('click', () => { S.lv.splice(+e.dataset.rm, 1); save(); build(); }));
+      $('al').addEventListener('click', () => { S.lv.push({ n: 'Level ' + (S.lv.length + 1), t: '', cr: '', cw: '', tea: '', d: '' }); save(); build(); });
+      $('sp').addEventListener('click', () => sample('prec')); $('sl').addEventListener('click', () => sample('lin')); $('sc').addEventListener('click', () => sample('cmp')); $('pr').addEventListener('click', () => window.print());
+      upd();
+    }
+    function fillSheet() {
+      const H = S.h, d = H.date ? new Date(H.date).toLocaleDateString('en-GB') : '';
+      $('sheet').innerHTML = `<h1>Method Verification Report</h1><div style="font-size:.8rem">CLSI EP15-A3 · EP06 · EP09 — prepared for ISO 15189 / NABL</div><div class="rh"><div><b>Laboratory:</b> ${esc(H.lab || '')}</div><div><b>Date:</b> ${esc(d)}</div><div><b>Analyzer / method:</b> ${esc(H.an || '')}</div><div><b>Analyte:</b> ${esc(H.ana || '')} ${esc(H.unit ? '(' + H.unit + ')' : '')}</div><div><b>Reagent lot:</b> ${esc(H.lot || '')}</div><div><b>Verified by:</b> ${esc(H.by || '')}</div></div>${precision()}${linearity()}${comparison()}<div class="sig"><div>Verified by (name, signature, date)</div><div>Reviewed by (Quality Manager)</div><div>Approved by (Laboratory Director)</div></div>`;
+    }
+    function upd() { $('r_prec').innerHTML = precision(); $('r_lin').innerHTML = linearity(); $('r_cmp').innerHTML = comparison(); fillSheet(); }
+    document.querySelectorAll('[data-h]').forEach(e => e.addEventListener('input', () => { S.h[e.dataset.h] = e.value; save(); fillSheet(); }));
+    window.addEventListener('beforeprint', fillSheet);
+    build();
+
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js');
+  });
+  </script>
+</body>
+</html>

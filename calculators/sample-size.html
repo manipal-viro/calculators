@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>PG Thesis Sample Size Calculator — Viro Calculator</title>
+  <link rel="manifest" href="../manifest.json" />
+  <link rel="icon" href="../icons/favicon-48.png" type="image/png" sizes="48x48" />
+  <link rel="icon" href="../icons/icon-192.png" type="image/png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="ViroCalc" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#0f4c81" />
+  <link rel="stylesheet" href="../css/main.css" />
+  <link rel="stylesheet" href="../css/shell.css" />
+  <script src="../js/shell.js" defer></script>
+  <style>
+
+    .tabs2 { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 12px; padding-bottom: 4px; }
+    .tabs2 button { white-space: nowrap; padding: 8px 14px; } .tabs2 button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .tip { display: inline-block; margin-left: 4px; width: 17px; height: 17px; line-height: 17px; text-align: center; border-radius: 50%; background: var(--accent-soft); color: var(--accent-dark); font-size: .7rem; font-weight: 800; cursor: help; }
+    .just { background: var(--accent-soft); border-radius: 12px; padding: 12px 14px; line-height: 1.55; margin: 8px 0; }
+    .mx td, .mx th { text-align: center; padding: 6px 8px; } .mx td.hi { background: #fde68a; font-weight: 800; }
+    .big { font-size: 1.9rem; font-weight: 800; color: var(--accent-dark); }
+    .steps { margin: 6px 0 0; padding-left: 18px; color: var(--muted); font-size: .85rem; }
+    .twrap { overflow-x: auto; } .twrap table { min-width: 360px; }
+
+    @media print { .no-print-x { display: none !important; } }
+  </style>
+  <script src="../js/common.js" defer></script>
+</head>
+<body data-theme="moi">
+  <div class="container mid">
+    <a href="../index.html" class="back-link">← Back to Viro Calculator</a>
+    <div class="page-head">
+      <img src="../icons/icon-192.png" alt="" />
+      <div class="titles"><h1>Viro Calculator</h1><span class="page-chip">Sample Size — PG Thesis</span></div>
+    </div>
+
+    <div class="tabs2 no-print-x" id="tabs"></div>
+    <div id="view"></div>
+    <details class="no-print-x" style="margin-top:16px"><summary>Plain-English glossary</summary>
+      <ul class="hint" style="line-height:1.6">
+        <li><b>Absolute precision (d)</b>: how many percentage points your estimate may be off. 5 % around 20 % means 15–25 %.</li>
+        <li><b>Relative precision (ε)</b>: the allowed error as a share of the expected value itself. 20 % of 10 % = ±2 %.</li>
+        <li><b>Confidence level</b>: how sure you want to be that the true value lies within your interval (95 % is standard).</li>
+        <li><b>Design effect (DEFF)</b>: a multiplier for cluster or multistage sampling. Use 1 for simple random sampling, usually 1.5–2 for clusters.</li>
+        <li><b>Odds ratio (OR)</b>: how many times higher the odds of exposure are in cases than in controls. OR 2 = twice the odds.</li>
+        <li><b>Relative risk (RR)</b>: how many times more likely the outcome is in exposed than in unexposed people.</li>
+        <li><b>Power (1−β)</b>: the chance your study will detect a real effect of the size you expect. 80 % is the usual minimum.</li>
+        <li><b>Significance level (α)</b>: the accepted chance of a false-positive finding (0.05 = 5 %).</li>
+        <li><b>Non-response / dropout</b>: extra participants added so that you still reach the required number after losses.</li>
+      </ul></details>
+
+    <div class="version-tag">Viro Calculator • v5.9</div>
+  </div>
+  <script>
+  window.addEventListener('DOMContentLoaded', () => {
+
+    const { $, esc } = VC, KEY = 'viro_samplesize';
+    /* ---- statistics ---- */
+    function zq(p) {                                          // inverse normal CDF (Acklam)
+      const a = [-3.969683028665376e+01, 2.209460984245205e+02, -2.759285104469687e+02, 1.383577518672690e+02, -3.066479806614716e+01, 2.506628277459239e+00], b = [-5.447609879822406e+01, 1.615858368580409e+02, -1.556989798598866e+02, 6.680131188771972e+01, -1.328068155288572e+01], c = [-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e+00, -2.549732539343734e+00, 4.374664141464968e+00, 2.938163982698783e+00], d = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e+00, 3.754408661907416e+00];
+      const pl = 0.02425; let q, r;
+      if (p < pl) { q = Math.sqrt(-2 * Math.log(p)); return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+      if (p > 1 - pl) { q = Math.sqrt(-2 * Math.log(1 - p)); return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+      q = p - 0.5; r = q * q; return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+    }
+    const zCI = cl => zq(1 - (1 - cl / 100) / 2);             // two-sided
+    const up = x => Math.ceil(x - 1e-9), infl = (n, dr) => up(n / (1 - dr / 100));
+    function twoProp(p1, p0, r, alpha, power, cc) {           // Fleiss: size of group 1; group 0 = r × group 1
+      const za = zq(1 - alpha / 2), zb = zq(power / 100), pb = (p1 + r * p0) / (1 + r), qb = 1 - pb, dd = Math.abs(p1 - p0);
+      let n = Math.pow(za * Math.sqrt((1 + 1 / r) * pb * qb) + zb * Math.sqrt(p1 * (1 - p1) + p0 * (1 - p0) / r), 2) / (dd * dd);
+      if (cc) n = n / 4 * Math.pow(1 + Math.sqrt(1 + 2 * (r + 1) / (n * r * dd)), 2);
+      return n;
+    }
+    const f = (x, d = 2) => (+x).toFixed(d).replace(/\.?0+$/, '');
+    /* ---- tab definitions ---- */
+    const TABS = {
+      prev: { name: 'Prevalence / Cross-sectional', fields: [
+        { id: 'p', l: 'Expected prevalence p (%)', v: 20, tip: 'Your best estimate (from a pilot or previous studies) of how common the condition is. If unknown, use 50 % for the largest sample.' },
+        { id: 'mode', l: 'Precision type', v: 'abs', sel: [['abs', 'Absolute precision d (%)'], ['rel', 'Relative precision ε (%)']], tip: 'Absolute = ± percentage points. Relative = ± a share of the expected prevalence.' },
+        { id: 'd', l: 'Precision value (%)', v: 5, tip: 'How wide you allow the confidence interval to be on each side of the estimate.' },
+        { id: 'cl', l: 'Confidence level', v: 95, sel: [[90, '90 %'], [95, '95 %'], [99, '99 %']] },
+        { id: 'N', l: 'Finite population size (optional)', v: '', tip: 'Leave empty for a large or unknown population. Use it when the population is small (for example 800 patients in a registry).' },
+        { id: 'deff', l: 'Design effect (DEFF)', v: 1, tip: '1 for simple random sampling; 1.5–2 for cluster sampling.' },
+        { id: 'dr', l: 'Expected non-response / dropout (%)', v: 10 }, { id: 'ref', l: 'Reference for expected prevalence (optional)', v: '', txt: 1 }] },
+      diag: { name: 'Diagnostic accuracy', fields: [
+        { id: 'se', l: 'Expected sensitivity (%)', v: 90 }, { id: 'sp', l: 'Expected specificity (%)', v: 85 },
+        { id: 'd', l: 'Desired precision d (%)', v: 5, tip: 'Half-width of the confidence interval you want around sensitivity and specificity.' },
+        { id: 'cl', l: 'Confidence level', v: 95, sel: [[90, '90 %'], [95, '95 %'], [99, '99 %']] },
+        { id: 'pv', l: 'Expected disease prevalence in the study sample (%)', v: 30, tip: 'Share of participants who will actually have the disease. Sensitivity needs diseased people, specificity needs non-diseased people.' },
+        { id: 'dr', l: 'Expected dropout (%)', v: 10 }, { id: 'ref', l: 'Reference for expected sensitivity / specificity (optional)', v: '', txt: 1 }] },
+      cc: { name: 'Case-control', fields: [
+        { id: 'p0', l: 'Proportion exposed in controls p₀ (%)', v: 20 },
+        { id: 'or', l: 'Expected odds ratio (OR)', v: 2.5, tip: 'Odds of exposure in cases ÷ odds of exposure in controls. Changing OR updates p₁ and the other way round.' },
+        { id: 'p1', l: 'Proportion exposed in cases p₁ (%)', v: '' },
+        { id: 'r', l: 'Controls per case (r)', v: 1 },
+        { id: 'al', l: 'Significance level α (two-sided)', v: 0.05, sel: [[0.05, '0.05'], [0.01, '0.01']] },
+        { id: 'pw', l: 'Power (1−β)', v: 80, sel: [[80, '80 %'], [90, '90 %']] },
+        { id: 'dr', l: 'Expected dropout (%)', v: 10 }, { id: 'ref', l: 'Reference for exposure proportion / OR (optional)', v: '', txt: 1 }] },
+      coh: { name: 'Cohort', fields: [
+        { id: 'p0', l: 'Incidence in unexposed p₀ (%)', v: 10 },
+        { id: 'rr', l: 'Expected relative risk (RR)', v: 2, tip: 'Incidence in exposed ÷ incidence in unexposed. Changing RR updates p₁ and the other way round.' },
+        { id: 'p1', l: 'Incidence in exposed p₁ (%)', v: '' },
+        { id: 'r', l: 'Unexposed per exposed (r)', v: 1 },
+        { id: 'al', l: 'Significance level α (two-sided)', v: 0.05, sel: [[0.05, '0.05'], [0.01, '0.01']] },
+        { id: 'pw', l: 'Power (1−β)', v: 80, sel: [[80, '80 %'], [90, '90 %']] },
+        { id: 'dr', l: 'Expected dropout / loss to follow-up (%)', v: 10 }, { id: 'ref', l: 'Reference for incidence / RR (optional)', v: '', txt: 1 }] }
+    };
+    let S = VC.store.get(KEY, { tab: 'prev', v: {} }); if (!S.v) S.v = {};
+    const val = (t, id) => { const k = t + '.' + id; if (S.v[k] !== undefined) return S.v[k]; const fd = TABS[t].fields.find(x => x.id === id); return fd.v; };
+    const nv = (t, id) => { const x = parseFloat(val(t, id)); return isNaN(x) ? null : x; };
+    function sync(t, id) {                                    // OR <-> p1, RR <-> p1
+      const p0 = nv(t, 'p0') / 100, key = t === 'cc' ? 'or' : 'rr';
+      if (id === key || id === 'p0') { const x = nv(t, key); if (x !== null && p0) { const p1 = t === 'cc' ? x * p0 / (1 - p0 + x * p0) : x * p0; S.v[t + '.p1'] = f(p1 * 100, 2); } }
+      else if (id === 'p1') { const p1 = nv(t, 'p1') / 100; if (p1 && p0) S.v[t + '.' + key] = f(t === 'cc' ? p1 * (1 - p0) / (p0 * (1 - p1)) : p1 / p0, 3); }
+    }
+    ['cc', 'coh'].forEach(t => { if (S.v[t + '.p1'] === undefined) sync(t, 'p0'); });
+    /* ---- calculations ---- */
+    function calcPrev(o) {
+      const p = o.p / 100, Z = zCI(o.cl), d = o.mode === 'rel' ? o.d / 100 * p : o.d / 100;
+      const n0 = Z * Z * p * (1 - p) / (d * d), nf = o.N > 0 ? n0 / (1 + (n0 - 1) / o.N) : n0, nd = nf * (o.deff || 1);
+      return { Z, d, n0, nf, nd, fin: infl(nd, o.dr), n: up(nd) };
+    }
+    function calcDiag(o) {
+      const Z = zCI(o.cl), d = o.d / 100, se = o.se / 100, sp = o.sp / 100, pv = o.pv / 100;
+      const ns = Z * Z * se * (1 - se) / (d * d), nsp = Z * Z * sp * (1 - sp) / (d * d);
+      const totS = ns / pv, totP = nsp / (1 - pv), N = Math.max(totS, totP);
+      return { Z, ns: up(ns), nsp: up(nsp), totS: up(totS), totP: up(totP), N: up(N), fin: infl(N, o.dr) };
+    }
+    function calcTwo(o, kind) {
+      const p0 = o.p0 / 100, p1 = o.p1 / 100, r = o.r || 1, al = o.al, pw = o.pw;
+      const a = twoProp(p1, p0, r, al, pw, false), b = twoProp(p1, p0, r, al, pw, true);
+      const mk = n => { const g1 = infl(n, o.dr), g0 = infl(n * r, o.dr); return { g1: up(n), g0: up(n * r), f1: g1, f0: g0, tot: g1 + g0, raw: up(n) + up(n * r) }; };
+      return { p0, p1, r, a: mk(a), b: mk(b), za: zq(1 - al / 2), zb: zq(pw / 100) };
+    }
+    const O = t => Object.fromEntries(TABS[t].fields.map(fd => [fd.id, fd.txt ? String(val(t, fd.id) || '') : (nv(t, fd.id) ?? 0)]));
+    const ref = (o, pre) => o.ref ? ` ${pre} ${o.ref}.` : '';
+    function view(t) {
+      const o = O(t);
+      if (t === 'prev') {
+        if (!(o.p > 0 && o.p < 100 && o.d > 0)) return { err: 'Enter a prevalence between 0 and 100 and a precision above 0.' };
+        const c = calcPrev(o);
+        const par = `The sample size was calculated using the formula n = Z²·p(1−p)/d² for estimating a single proportion, where Z = ${f(c.Z, 2)} at the ${o.cl} % confidence level, p = ${o.p} % is the expected prevalence,${ref(o, 'based on')} and d = ${f(c.d * 100, 2)} % is the ${o.mode === 'rel' ? 'absolute precision (relative precision of ' + o.d + ' % of p)' : 'absolute precision'}. This gives a minimum sample size of ${up(c.n0)}.${o.N > 0 ? ` With a finite population correction for a population of ${o.N}, the sample size is ${up(c.nf)}.` : ''}${o.deff > 1 ? ` Applying a design effect of ${o.deff} gives ${up(c.nd)}.` : ''} After adding ${o.dr} % for anticipated non-response, the final sample size is ${c.fin}.`;
+        const rows = [[ 'Minimum sample size', up(c.n0) ], ...(o.N > 0 ? [['After finite-population correction', up(c.nf)]] : []), ...(o.deff > 1 ? [['After design effect', up(c.nd)]] : []), ['Final sample size (with dropout)', c.fin]];
+        const rv = [3, 4, 5, 6, 7, 8, 10], cv = [90, 95, 99];
+        return { big: c.fin, bigL: 'participants required', rows, steps: [`Z = ${f(c.Z, 3)}, p = ${o.p} %, d = ${f(c.d * 100, 2)} %`, `n = Z²·p(1−p)/d² = ${f(c.n0, 1)}`, `Dropout ${o.dr} %: n ÷ (1 − ${o.dr / 100}) = ${c.fin}`], para: par,
+          mx: { title: 'What-if: final sample size by absolute precision (rows) and confidence level (columns)', rl: rv.map(x => x + ' %'), cl: cv.map(x => x + ' %'), cells: rv.map(d => cv.map(cl => calcPrev({ ...o, mode: 'abs', d, cl }).fin)), hi: (r, c2) => rv[r] === (o.mode === 'abs' ? o.d : -1) && cv[c2] === o.cl } };
+      }
+      if (t === 'diag') {
+        if (!(o.se > 0 && o.se < 100 && o.sp > 0 && o.sp < 100 && o.pv > 0 && o.pv < 100 && o.d > 0)) return { err: 'Sensitivity, specificity and prevalence must be between 0 and 100, and precision above 0.' };
+        const c = calcDiag(o);
+        const par = `The sample size for the diagnostic accuracy study was calculated using the method of Buderer (1996), n = Z²·P(1−P)/d², where Z = ${f(c.Z, 2)} at the ${o.cl} % confidence level and d = ${o.d} % is the desired precision.${ref(o, 'Expected sensitivity and specificity were taken from')} For an expected sensitivity of ${o.se} %, ${c.ns} diseased participants are required; for an expected specificity of ${o.sp} %, ${c.nsp} non-diseased participants are required. With an expected disease prevalence of ${o.pv} % in the study sample, this corresponds to ${c.totS} participants for sensitivity and ${c.totP} for specificity. The larger value, ${c.N}, was taken, and after adding ${o.dr} % for dropout the final sample size is ${c.fin}.`;
+        const rv = [3, 4, 5, 6, 8, 10], cv = [90, 95, 99];
+        return { big: c.fin, bigL: 'participants required', rows: [['Diseased needed (sensitivity)', c.ns], ['Non-diseased needed (specificity)', c.nsp], ['Total for sensitivity (÷ prevalence)', c.totS], ['Total for specificity (÷ (1 − prevalence))', c.totP], ['Required N = larger of the two', c.N], ['Final sample size (with dropout)', c.fin]], steps: [`Z = ${f(c.Z, 3)}`, `n(sens) = Z²·Se(1−Se)/d² = ${c.ns}; n(spec) = Z²·Sp(1−Sp)/d² = ${c.nsp}`, `N = max(${c.totS}, ${c.totP}) = ${c.N}`], para: par,
+          mx: { title: 'What-if: final total by precision (rows) and confidence level (columns)', rl: rv.map(x => x + ' %'), cl: cv.map(x => x + ' %'), cells: rv.map(d => cv.map(cl => calcDiag({ ...o, d, cl }).fin)), hi: (r, c2) => rv[r] === o.d && cv[c2] === o.cl } };
+      }
+      const cc = t === 'cc', p0 = o.p0 / 100, p1 = o.p1 / 100;
+      if (!(p0 > 0 && p0 < 1 && p1 > 0 && p1 < 1) || p0 === p1) return { err: cc ? 'Enter exposure proportions between 0 and 100 % that are different from each other.' : 'Enter incidences between 0 and 100 % (p₁ = RR × p₀ must also be below 100 %) that are different from each other.' };
+      if (!(o.r > 0)) return { err: 'The ratio must be above 0.' };
+      const c = calcTwo(o), g1 = cc ? 'Cases' : 'Exposed', g0 = cc ? 'Controls' : 'Unexposed';
+      const eff = cc ? `odds ratio of ${f(+val(t, 'or'), 2)}` : `relative risk of ${f(+val(t, 'rr'), 2)}`;
+      const par = `The sample size was calculated for a ${cc ? 'case-control' : 'cohort'} study using the formula for comparing two proportions (Fleiss, 1981) with a two-sided significance level of ${o.al} (Zα/2 = ${f(c.za, 2)}) and ${o.pw} % power (Zβ = ${f(c.zb, 2)}). ${cc ? `The proportion exposed among controls was taken as ${o.p0} %` : `The incidence in the unexposed group was taken as ${o.p0} %`}${ref(o, ' based on')}${ref(o, '') ? '' : ''} To detect an ${eff} (${cc ? 'proportion exposed among cases' : 'incidence in the exposed'} p₁ = ${f(p1 * 100, 2)} %) with ${f(o.r, 2)} ${cc ? 'control(s) per case' : 'unexposed per exposed'}, ${c.b.g1} ${g1.toLowerCase()} and ${c.b.g0} ${g0.toLowerCase()} are required with continuity correction (${c.a.g1} and ${c.a.g0} without). After adding ${o.dr} % for ${cc ? 'non-response' : 'loss to follow-up'}, the final sample size is ${c.b.f1} ${g1.toLowerCase()} and ${c.b.f0} ${g0.toLowerCase()}, a total of ${c.b.tot}.`;
+      const pr = [80, 85, 90, 95], key = cc ? 'or' : 'rr', cv = [1.5, 2, 2.5, 3, 4];
+      const cellF = (pw, ef) => { const pp0 = p0, pp1 = cc ? ef * pp0 / (1 - pp0 + ef * pp0) : ef * pp0; if (pp1 >= 1) return '—'; return calcTwo({ ...o, p1: pp1 * 100, pw }).b.tot; };
+      return { big: c.b.tot, bigL: 'total participants (with continuity correction and dropout)', rows: [[g1 + ' (no continuity correction)', c.a.g1], [g0 + ' (no continuity correction)', c.a.g0], [g1 + ' (with continuity correction)', c.b.g1], [g0 + ' (with continuity correction)', c.b.g0], [g1 + ' incl. dropout', c.b.f1], [g0 + ' incl. dropout', c.b.f0], ['Total incl. dropout', c.b.tot], ['Total incl. dropout, no continuity correction', c.a.tot]], steps: [`p₀ = ${f(p0 * 100, 2)} %, p₁ = ${f(p1 * 100, 2)} %, ratio r = ${f(o.r, 2)}`, `Zα/2 = ${f(c.za, 3)}, Zβ = ${f(c.zb, 3)}`, `Fleiss: n = [Zα/2·√((1+1/r)·p̄q̄) + Zβ·√(p₁q₁ + p₀q₀/r)]² ÷ (p₁−p₀)²`], para: par,
+        mx: { title: `What-if: total sample size by power (rows) and ${cc ? 'odds ratio' : 'relative risk'} (columns)`, rl: pr.map(x => x + ' %'), cl: cv.map(x => (cc ? 'OR ' : 'RR ') + x), cells: pr.map(pw => cv.map(ef => cellF(pw, ef))), hi: (r, c2) => pr[r] === o.pw && Math.abs(cv[c2] - +val(t, key)) < 1e-6 } };
+    }
+    /* ---- rendering ---- */
+    function render() {
+      const t = S.tab, T = TABS[t];
+      $('tabs').innerHTML = Object.keys(TABS).map(k => `<button type="button" class="secondary ${k === t ? 'on' : ''}" data-tab="${k}">${TABS[k].name}</button>`).join('');
+      $('tabs').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { S.tab = b.dataset.tab; VC.store.set(KEY, S); render(); }));
+      const fld = fd => { const v = val(t, fd.id); return `<div class="field"><label for="f_${fd.id}">${esc(fd.l)}${fd.tip ? `<span class="tip" tabindex="0" title="${esc(fd.tip)}" data-tip="${esc(fd.tip)}">i</span>` : ''}</label>` + (fd.sel ? `<select id="f_${fd.id}" data-id="${fd.id}">${fd.sel.map(([a, b]) => `<option value="${a}" ${String(a) === String(v) ? 'selected' : ''}>${b}</option>`).join('')}</select>` : `<input id="f_${fd.id}" data-id="${fd.id}" type="${fd.txt ? 'text' : 'number'}" ${fd.txt ? '' : 'step="any" inputmode="decimal"'} value="${esc(v)}" />`) + '</div>'; };
+      $('view').innerHTML = `<div class="row no-print-x" style="align-items:end">${T.fields.map(fld).join('')}</div><div id="res"></div>`;
+      $('view').querySelectorAll('[data-id]').forEach(el => { const h = () => { S.v[t + '.' + el.dataset.id] = el.value; if (t === 'cc' || t === 'coh') { sync(t, el.dataset.id); ['p1', t === 'cc' ? 'or' : 'rr'].forEach(id => { const e2 = $('f_' + id); if (e2 && e2 !== el) e2.value = S.v[t + '.' + id] ?? ''; }); } VC.store.set(KEY, S); result(); }; el.addEventListener('input', h); el.addEventListener('change', h); });
+      $('view').querySelectorAll('.tip').forEach(el => el.addEventListener('click', e => { e.preventDefault(); const fdv = el.closest('.field'); let h = fdv.querySelector('.tiptext'); if (h) h.remove(); else { h = document.createElement('div'); h.className = 'hint tiptext'; h.textContent = el.dataset.tip; fdv.appendChild(h); } }));
+      result();
+    }
+    function result() {
+      const t = S.tab, v = view(t), r = $('res');
+      if (v.err) { r.innerHTML = `<div class="note err">${esc(v.err)}</div>`; return; }
+      r.innerHTML = `<h2>${esc(TABS[t].name)} — result</h2><div class="tiles"><div class="tile" style="grid-column:1/-1"><div class="k">${esc(v.bigL)}</div><div class="big">${v.big}</div></div></div>` +
+        `<div class="twrap"><table class="tbl"><tbody>${v.rows.map(([a, b]) => `<tr><td>${esc(a)}</td><td class="num"><b>${b}</b></td></tr>`).join('')}</tbody></table></div><ul class="steps">${v.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ul>` +
+        `<h2>Justification for the thesis protocol</h2><div class="just" id="just">${esc(v.para)}</div><div class="action-row no-print-x"><button type="button" id="cj">Copy justification</button><button type="button" class="secondary" onclick="window.print()">Export PDF / Print</button></div>` +
+        `<h2>${esc(v.mx.title)}</h2><div class="twrap"><table class="tbl mx"><thead><tr><th></th>${v.mx.cl.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${v.mx.cells.map((row, i) => `<tr><th>${esc(v.mx.rl[i])}</th>${row.map((c, j) => `<td class="${v.mx.hi(i, j) ? 'hi' : ''}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="hint">Highlighted cell = your current inputs. Other assumptions are held as entered above.</p>`;
+      $('cj').addEventListener('click', () => VC.copy(v.para, $('cj')));
+    }
+    render();
+
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js');
+  });
+  </script>
+</body>
+</html>
