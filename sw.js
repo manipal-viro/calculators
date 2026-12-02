@@ -1,6 +1,6 @@
 // Network-first service worker: always tries the live site first (so GitHub Pages
 // updates show up immediately) and falls back to the cache when offline.
-const CACHE_NAME = 'viro-calc-v5.8';
+const CACHE_NAME = 'viro-calc-v5.9';
 const ASSETS = [
   './',
   './index.html',
@@ -48,7 +48,12 @@ const ASSETS = [
   './calculators/sci-calc.html',
   './calculators/reagent-duration.html',
   './calculators/generic-elisa.html',
-  './calculators/chik-igm-elisa.html'
+  './calculators/chik-igm-elisa.html',
+  './calculators/probe-design.html',
+  './calculators/carbon-footprint.html',
+  './calculators/clsi-verification.html',
+  './calculators/sample-size.html',
+  './calculators/elisa-layout.html'
 ];
 
 self.addEventListener('install', (event) => {
