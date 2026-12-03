@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Levey-Jennings QC Chart — Viro Calculator</title>
+  <title>Levey-Jennings QC Charts — Viro Calculator</title>
   <link rel="manifest" href="../manifest.json" />
   <link rel="icon" href="../icons/favicon-48.png" type="image/png" sizes="48x48" />
   <link rel="icon" href="../icons/icon-192.png" type="image/png" sizes="192x192" />
@@ -18,137 +18,278 @@
   <script src="../js/shell.js" defer></script>
   <style>
 
-    .ljt { border-collapse: collapse; width: 100%; min-width: 300px; } .ljt th, .ljt td { border: 1px solid #94a3b8; padding: 2px 4px; font-size: .85rem; }
-    .ljt input { width: 100%; border: 0; background: transparent; padding: 3px 4px; font-size: .85rem; min-width: 0; box-shadow: none; } .ljt th { background: #eef2f7; }
-    .ljt tr.w td:nth-child(2) { background: #ffedd5; } .ljt tr.r td:nth-child(2) { background: #fecaca; }
+    .sync { font-size: .8rem; color: var(--muted); margin: 0 0 10px; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .cc { border: 1px solid var(--line, #d6dde8); border-radius: 14px; padding: 12px; background: var(--card, #fff); display: flex; flex-direction: column; gap: 6px; }
+    .cc h4 { margin: 0; font-size: 1rem; } .cc .sub { font-size: .8rem; color: var(--muted); } .cc .acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; } .cc .acts button { padding: 6px 10px; font-size: .82rem; }
+    .chip2 { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: .72rem; font-weight: 800; } .chip2.g { background: #dcfce7; color: #166534; } .chip2.w { background: #ffedd5; color: #9a3412; } .chip2.r { background: #fee2e2; color: #991b1b; } .chip2.n { background: #e0e7ff; color: #3730a3; }
+    .yh { font-size: 1.05rem; font-weight: 800; margin: 14px 0 6px; border-bottom: 2px solid var(--accent-soft, #ddd); padding-bottom: 2px; }
+    .newp { border: 2px dashed var(--accent, #666); border-radius: 14px; padding: 12px; margin: 10px 0; }
+    .ljt { border-collapse: collapse; width: 100%; min-width: 330px; } .ljt th, .ljt td { border: 1px solid #94a3b8; padding: 2px 4px; font-size: .82rem; text-align: center; }
+    .ljt input { width: 100%; border: 0; background: transparent; padding: 3px 4px; font-size: .82rem; min-width: 0; box-shadow: none; } .ljt th { background: #eef2f7; }
+    .ljt tr.w td { background: #ffedd5; } .ljt tr.r td { background: #fecaca; } .ljt td.s { font-weight: 800; font-size: .72rem; white-space: nowrap; }
     .twrap { overflow-x: auto; } .lay { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
-    @media (min-width: 1000px) { .lay { grid-template-columns: minmax(0, 340px) minmax(0, 1fr); } }
-    .lim { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0; } .lim div { border: 1px solid #cbd5e1; border-radius: 8px; padding: 4px 6px; text-align: center; font-size: .78rem; } .lim b { display: block; font-size: .95rem; }
+    @media (min-width: 1000px) { .lay { grid-template-columns: minmax(0, 400px) minmax(0, 1fr); } }
+    .lim { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 8px 0; } .lim div { border: 2px solid #cbd5e1; border-radius: 8px; padding: 3px 6px; text-align: center; font-size: .74rem; } .lim b { display: block; font-size: .92rem; }
     .chartbox svg { width: 100%; height: auto; background: #fff; border: 1px solid #d6dde8; border-radius: 8px; }
-    .al { padding: 8px 12px; border-radius: 10px; margin: 6px 0; font-size: .88rem; } .al.w { background: #ffedd5; border: 1px solid #fb923c; } .al.r { background: #fee2e2; border: 1px solid #ef4444; } .al.g { background: #dcfce7; border: 1px solid #22c55e; }
+    .al { padding: 7px 12px; border-radius: 10px; margin: 5px 0; font-size: .86rem; } .al.w { background: #ffedd5; border: 1px solid #fb923c; } .al.r { background: #fee2e2; border: 1px solid #ef4444; } .al.g { background: #dcfce7; border: 1px solid #22c55e; } .al.n { background: #e0e7ff; border: 1px solid #818cf8; }
+    .rules { display: flex; flex-wrap: wrap; gap: 6px 14px; } .rules label { display: flex; gap: 5px; align-items: center; font-weight: 700; font-size: .88rem; }
+    .basis { background: var(--accent-soft, #eef); border-radius: 12px; padding: 10px 12px; margin: 10px 0; font-size: .9rem; } .basis .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: end; }
     #sheet { display: none; }
     @media print {
       @page { size: A4 landscape; margin: 8mm; } .container > *:not(#sheet) { display: none !important; }
-      #sheet { display: block !important; color: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-      #sheet h1 { text-align: center; font-size: 14pt; margin: 0 0 3mm; } .hd { display: flex; gap: 8mm; font-size: 9pt; margin-bottom: 3mm; } .hd span { border: 1px solid #000; padding: 1px 6px; font-weight: 700; } .hd b { margin-right: 4px; }
-      .pm { display: grid; grid-template-columns: 62mm 20mm minmax(0, 1fr); gap: 4mm; align-items: start; }
-      .pt { border-collapse: collapse; width: 100%; table-layout: fixed; } .pt th, .pt td { border: 1px solid #000; height: 4.55mm; padding: 0 2px; font-size: 7.5pt; text-align: center; overflow: hidden; white-space: nowrap; } .pt th { background: #dbe7f5; }
-      .pt tr.w td:nth-child(2) { background: #fed7aa !important; } .pt tr.r td:nth-child(2) { background: #fca5a5 !important; }
-      .pl2 { border-collapse: collapse; width: 100%; } .pl2 td, .pl2 th { border: 1px solid #000; font-size: 7.5pt; text-align: center; padding: 1px 0; } .pl2 th { background: #dbe7f5; }
-      #sheet svg { width: 100%; height: auto; max-height: 150mm; } .pal { margin-top: 3mm; font-size: 8.5pt; } .pal div { padding: 2px 6px; margin: 1px 0; border-radius: 3px; } .pal .w { background: #fed7aa !important; } .pal .r { background: #fca5a5 !important; } .pal .g { background: #bbf7d0 !important; }
-      .pgx { height: 192mm; break-after: page; overflow: hidden; } .pgx:last-child { break-after: auto; } .pg2 h2 { font-size: 11pt; margin: 6mm 0 2mm; text-align: left; } .pg2 .pal { font-size: 10pt; } .rt { border-collapse: collapse; width: 100%; } .rt th, .rt td { border: 1px solid #000; padding: 3mm 3mm; font-size: 9.5pt; text-align: left; vertical-align: top; } .rt th { background: #dbe7f5; } .rt tr.hitw td { background: #fed7aa !important; } .rt tr.hit td { background: #fecaca !important; } .hint2 { font-size: 8.5pt; margin-top: 2mm; }
-      .sg { display: flex; justify-content: space-between; margin-top: 4mm; font-size: 9pt; } .sg span { border-top: 1px solid #000; padding-top: 2px; min-width: 60mm; }
+      #sheet { display: flex !important; flex-direction: column; height: 193mm; overflow: hidden; color: #000; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .ph { text-align: center; border: 1.2px solid #000; padding: 1.5mm 0; } .ph .inst { font-size: 14pt; font-weight: 800; letter-spacing: .3px; } .ph .ttl { font-size: 10.5pt; font-weight: 700; color: #1e3a8a; }
+      .hf { border-collapse: collapse; width: 100%; margin-top: 1.5mm; table-layout: fixed; } .hf th, .hf td { border: 1px solid #000; padding: 0 2mm; font-size: 8pt; text-align: left; } .hf th { background: #dbe7f5; font-size: 7pt; height: 4mm; } .hf td { height: 6mm; font-weight: 700; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+      .bd { flex: 1; min-height: 0; display: grid; grid-template-columns: 82mm minmax(0, 1fr); gap: 4mm; margin-top: 2mm; }
+      .pt { border-collapse: collapse; width: 100%; table-layout: fixed; align-self: start; } .pt th, .pt td { border: 1px solid #000; height: var(--rh); padding: 0 1px; font-size: 6.8pt; text-align: center; overflow: hidden; white-space: nowrap; line-height: 1; } .pt th { background: #dbe7f5; height: 5mm; font-size: 7pt; }
+      .pt tr.w td { background: #fed7aa !important; } .pt tr.r td { background: #fca5a5 !important; } .pt td.s { font-weight: 800; font-size: 6pt; }
+      .rc { display: flex; flex-direction: column; min-height: 0; } .lm { border-collapse: collapse; width: 100%; table-layout: fixed; } .lm th, .lm td { border: 1px solid #000; text-align: center; font-size: 7.2pt; padding: 0; } .lm th { background: #f1f5f9; height: 4.5mm; } .lm td { height: 5mm; font-weight: 800; }
+      .rc svg { width: 100%; height: auto; margin-top: 1.5mm; max-height: 118mm; } .inf { font-size: 7.8pt; line-height: 1.45; border: 1px solid #000; padding: 1mm 2mm; margin-top: 1mm; } .inf .res { font-weight: 800; padding: 0 3px; }
+      .res.g { background: #bbf7d0 !important; } .res.w { background: #fed7aa !important; } .res.r { background: #fca5a5 !important; } .res.n { background: #e0e7ff !important; }
+      .bt { display: grid; grid-template-columns: 1.5fr 1fr; gap: 6mm; margin-top: 2mm; font-size: 8pt; } .bt .rm { border: 1px solid #000; padding: 1mm 2mm; height: 17mm; } .bt .ln { border-bottom: 1px solid #777; height: 5mm; }
+      .sgs { display: grid; grid-template-columns: 1.4fr 1fr; gap: 6mm; align-items: end; height: 17mm; } .sgs div { border-top: 1px solid #000; padding-top: 1mm; font-weight: 700; }
+      .ft2 { font-size: 6.5pt; color: #444; display: flex; justify-content: space-between; margin-top: 1mm; }
     }
 
     @media print { .no-print-x { display: none !important; } }
   </style>
   <script src="../js/common.js" defer></script>
+  <script src="../js/auth.js" defer></script>
 </head>
 <body data-theme="titer">
   <div class="container mid">
     <a href="../index.html" class="back-link">← Back to Viro Calculator</a>
     <div class="page-head">
       <img src="../icons/icon-192.png" alt="" />
-      <div class="titles"><h1>Viro Calculator</h1><span class="page-chip">Levey-Jennings (LJ) QC Chart</span></div>
+      <div class="titles"><h1>Viro Calculator</h1><span class="page-chip">Levey-Jennings (LJ) QC Charts</span></div>
     </div>
 
     <div class="no-print-x">
-      <div class="row">
-        <div class="field"><label>Test / assay</label><input id="hTest" type="text" placeholder="Anti-Measles IgM ELISA – E ratio" /></div>
-        <div class="field"><label>Control name</label><input id="hCtl" type="text" placeholder="QC / Positive control" /></div>
-        <div class="field"><label>Month / period</label><input id="hMonth" type="text" placeholder="July to Dec" /></div>
-        <div class="field"><label>Year</label><input id="hYear" type="text" placeholder="2026" /></div>
-        <div class="field"><label>Value name (y-axis)</label><input id="hUnit" type="text" placeholder="E ratio of QC" /></div>
-      </div>
-      <div class="row">
-        <div class="field"><label>Mean and SD from</label><select id="mode"><option value="data">The values entered below (calculate)</option><option value="man">Fixed values (from kit insert / established)</option></select></div>
-        <div class="field man"><label>Mean</label><input id="mMean" type="number" step="any" /></div>
-        <div class="field man"><label>SD</label><input id="mSd" type="number" step="any" /></div>
-      </div>
-      <div class="action-row"><button type="button" class="secondary" id="ex">Load example</button><button type="button" class="secondary" id="clr">Clear values</button><button type="button" id="prt">Print (A4 landscape, colour)</button></div>
-      <div id="alerts"></div>
-      <div class="lay"><div><div class="twrap"><table class="ljt" id="tbl"></table></div></div><div><div class="lim" id="lim"></div><div class="chartbox" id="chart"></div>
-      <p class="hint">Point colour: black = in control, orange = warning (beyond ±2 SD), red = rule violated (Westgard 1-3s, 2-2s, R-4s, 4-1s, 10-x). Rules are applied with the mean and SD shown. Values must be entered in order; blank rows are ignored.</p></div></div>
+      <div class="sync" id="sync"></div>
+      <div id="lib"></div>
+      <div id="ed" style="display:none"></div>
     </div>
     <div id="sheet"></div>
 
-    <div class="version-tag">Viro Calculator • v5.9</div>
+    <div class="version-tag">Viro Calculator • v5.11</div>
   </div>
   <script>
   window.addEventListener('DOMContentLoaded', () => {
 
-    const { $, esc } = VC, KEY = 'viro_lj', N = 30;
-    const f = (x, d = 3) => isFinite(x) ? (+x).toFixed(d) : '';
-    const blank = () => ({ v: '', d: '', r: '', a: '' });
-    let S = VC.store.get(KEY, null); if (!S || !S.rows) S = { test: '', ctl: '', month: '', year: String(new Date().getFullYear()), unit: 'E ratio of QC', mode: 'data', mean: '', sd: '', rows: Array.from({ length: N }, blank) };
-    while (S.rows.length < N) S.rows.push(blank());
-    const save = () => VC.store.set(KEY, S);
-    const COL = { p3: '#65a30d', p2: '#7c3aed', p1: '#0891b2', m: '#dc2626', m1: '#ea580c', m2: '#2563eb', m3: '#e879a0' };
-    function stats() {
-      const vals = S.rows.map(r => parseFloat(r.v)).filter(isFinite);
-      let mean, sd;
-      if (S.mode === 'man') { mean = parseFloat(S.mean); sd = parseFloat(S.sd); }
-      else if (vals.length > 1) { mean = vals.reduce((a, b) => a + b, 0) / vals.length; sd = Math.sqrt(vals.reduce((a, b) => a + (b - mean) ** 2, 0) / (vals.length - 1)); }
-      return { mean, sd, ok: isFinite(mean) && isFinite(sd) && sd > 0, n: vals.length };
-    }
-    function evalRules(st) {                                  // returns per-row status 0 ok /1 warn /2 reject + alerts
-      const pts = S.rows.map((r, i) => ({ i, v: parseFloat(r.v) })).filter(p => isFinite(p.v)), stat = {}, al = [];
-      if (!st.ok) return { stat, al, pts };
-      pts.forEach(p => p.z = (p.v - st.mean) / st.sd);
-      const mark = (ps, lvl, msg) => { ps.forEach(p => stat[p.i] = Math.max(stat[p.i] || 0, lvl)); al.push({ lvl, msg, rule: msg.split(':')[0].split(' ')[0] }); };
-      pts.forEach(p => { if (Math.abs(p.z) > 3) mark([p], 2, `1-3s: point ${p.i + 1} is beyond ±3 SD — REJECT run`); else if (Math.abs(p.z) > 2) mark([p], 1, `1-2s warning: point ${p.i + 1} is beyond ±2 SD`); });
-      for (let k = 1; k < pts.length; k++) { const a = pts[k - 1], b = pts[k]; if ((a.z > 2 && b.z > 2) || (a.z < -2 && b.z < -2)) mark([a, b], 2, `2-2s: points ${a.i + 1} and ${b.i + 1} both beyond 2 SD on the same side — REJECT`); if ((a.z > 2 && b.z < -2) || (a.z < -2 && b.z > 2)) mark([a, b], 2, `R-4s: points ${a.i + 1} and ${b.i + 1} span more than 4 SD — REJECT (random error)`); }
-      const run = (len, thr, name, lvl, msg) => { for (let k = 0; k + len <= pts.length; k++) { const w = pts.slice(k, k + len); if (w.every(p => p.z > thr) || w.every(p => p.z < -thr)) { mark(w, lvl, `${name}: points ${w[0].i + 1}–${w[len - 1].i + 1} ${msg}`); k += len - 1; } } };
-      run(4, 1, '4-1s', 2, 'are all beyond 1 SD on the same side — REJECT (systematic error)'); run(10, 0, '10-x', 2, 'are all on the same side of the mean — REJECT (systematic shift)');
-      return { stat, al, pts };
-    }
-    function chart(W, H, st, ev) {
-      const L = 46, R = 44, T = 12, B = 30, pts = ev.pts, ys = pts.map(p => p.v);
-      let lo = Math.min(...(ys.length ? ys : [0]), st.ok ? st.mean - 3 * st.sd : 0), hi = Math.max(...(ys.length ? ys : [1]), st.ok ? st.mean + 3 * st.sd : 1); const pad = (hi - lo) * .06 || 1; lo -= pad; hi += pad;
-      const sx = x => L + x / 31 * (W - L - R), sy = y => H - B - (y - lo) / (hi - lo) * (H - T - B);
-      const span = hi - lo, st0 = span / 6, mag = 10 ** Math.floor(Math.log10(st0)), step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= st0);
-      let s = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" font-size="${W > 700 ? 11 : 10}">`;
-      for (let x = 0; x <= 31; x++) s += `<line x1="${sx(x)}" x2="${sx(x)}" y1="${T}" y2="${H - B}" stroke="#dbe4f0" stroke-width=".6"/><text x="${sx(x)}" y="${H - B + 13}" text-anchor="middle" fill="#222">${x}</text>`;
-      for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) s += `<line x1="${L}" x2="${W - R}" y1="${sy(v)}" y2="${sy(v)}" stroke="#eef2f7"/><text x="${L - 4}" y="${sy(v) + 3}" text-anchor="end" fill="#222">${f(v, step < 0.1 ? 3 : step < 1 ? 2 : 1)}</text>`;
-      s += `<rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="none" stroke="#94a3b8"/>`;
-      if (st.ok) {
-        [[3, 'p3', '+3SD'], [2, 'p2', '+2SD'], [1, 'p1', '+1SD'], [0, 'm', 'Mean'], [-1, 'm1', '−1SD'], [-2, 'm2', '−2SD'], [-3, 'm3', '−3SD']].forEach(([k, c, n]) => { const y = sy(st.mean + k * st.sd); s += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="${COL[c]}" stroke-width="${k === 0 ? 2 : 1.6}"/><text x="${W - R + 4}" y="${y + 3}" fill="${COL[c]}" font-weight="700">${n}</text>`; });
-        s += `<rect x="${L}" y="${sy(st.mean + 3 * st.sd)}" width="${W - L - R}" height="${sy(st.mean + 2 * st.sd) - sy(st.mean + 3 * st.sd)}" fill="#ef4444" opacity=".07"/><rect x="${L}" y="${sy(st.mean - 2 * st.sd)}" width="${W - L - R}" height="${sy(st.mean - 3 * st.sd) - sy(st.mean - 2 * st.sd)}" fill="#ef4444" opacity=".07"/>`;
-      }
-      if (pts.length > 1) s += `<polyline fill="none" stroke="#2563eb" stroke-width="1.5" points="${pts.map(p => `${sx(p.i + 1)},${sy(p.v)}`).join(' ')}"/>`;
-      pts.forEach(p => { const lv = ev.stat[p.i] || 0, c = lv === 2 ? '#dc2626' : lv === 1 ? '#f97316' : '#000'; s += `<circle cx="${sx(p.i + 1)}" cy="${sy(p.v)}" r="${lv ? 5.5 : 3.8}" fill="${c}" stroke="${lv ? '#fff' : 'none'}" stroke-width="1.2"/>`; });
-      return s + '</svg>';
-    }
+    const { $, esc } = VC, YMIN = 2020, NOWY = new Date().getFullYear(), YEARS = [];
+    for (let y = YMIN; y <= NOWY + 1; y++) YEARS.push(y);
+    const RULES = ['1-2s', '1-3s', '2-2s', 'R-4s', '4-1s', '10-x'];
+    const RINFO = { '1-2s': ['Warning', 'One control exceeds mean ± 2s (inspect further; do not reject alone).'], '1-3s': ['Reject', 'One control exceeds mean ± 3s — random error or large shift.'], '2-2s': ['Reject', 'Two consecutive controls exceed the same mean + 2s or mean − 2s limit — systematic error.'], 'R-4s': ['Reject', 'One control exceeds +2s and the next exceeds −2s (range over 4s) — random error.'], '4-1s': ['Reject', 'Four consecutive controls exceed the same mean + 1s or mean − 1s limit — bias / drift.'], '10-x': ['Reject', 'Ten consecutive controls fall on the same side of the mean — persistent shift.'] };
+    const COL = { p3: '#65a30d', p2: '#7c3aed', p1: '#0891b2', m: '#dc2626', m1: '#ea580c', m2: '#2563eb', m3: '#db2777' };
+    const uid = () => 'c' + Math.random().toString(36).slice(2, 9);
+    const f = (x, d = 3) => (x === null || x === undefined || x === '' || !isFinite(x)) ? '' : (+x).toFixed(d);
     const fmtD = d => d ? d.split('-').reverse().join('-') : '';
-    function render(redrawTable) {
-      const st = stats(), ev = evalRules(st);
-      document.querySelectorAll('.man').forEach(e => e.style.display = S.mode === 'man' ? '' : 'none');
-      $('lim').innerHTML = st.ok ? [['Mean', st.mean], ['SD', st.sd], ['CV %', st.sd / st.mean * 100], ['n', st.n]].map(([a, b]) => `<div>${a}<b>${a === 'n' ? b : f(b, a === 'CV %' ? 1 : 3)}</b></div>`).join('') + [[3, '+3SD'], [2, '+2SD'], [1, '+1SD'], [-1, '−1SD'], [-2, '−2SD'], [-3, '−3SD']].map(([k, n]) => `<div style="border-color:${COL[{ 3: 'p3', 2: 'p2', 1: 'p1', '-1': 'm1', '-2': 'm2', '-3': 'm3' }[k]]}">${n}<b>${f(st.mean + k * st.sd)}</b></div>`).join('') : '<div style="grid-column:1/-1">Enter at least 2 values (or a fixed mean and SD) to draw the limits.</div>';
-      $('chart').innerHTML = chart(760, 440, st, ev);
-      const worst = Math.max(0, ...Object.values(ev.stat));
-      $('alerts').innerHTML = !st.ok ? '' : ev.al.length ? ev.al.map(a => `<div class="al ${a.lvl === 2 ? 'r' : 'w'}">${a.lvl === 2 ? '⛔' : '⚠️'} ${esc(a.msg)}</div>`).join('') : '<div class="al g">✅ All values are within control limits — no Westgard rule triggered.</div>';
-      if (redrawTable) tbl();
-      document.querySelectorAll('#tbl tr[data-i]').forEach(tr => { const l = ev.stat[+tr.dataset.i] || 0; tr.className = l === 2 ? 'r' : l === 1 ? 'w' : ''; });
-      sheet(st, ev);
+    const pad = n => String(n).padStart(2, '0'), ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, today = () => ymd(new Date());
+    const INSTK = 'viro_sheet_det', instName = () => (VC.store.get(INSTK, {}).lab || 'MANIPAL INSTITUTE OF VIROLOGY');
+    /* ---------- data ---------- */
+    const DB = {}; YEARS.forEach(y => { DB[y] = VC.store.get('viro_lj_y' + y, { charts: {}, savedAt: 0 }); if (!DB[y].charts) DB[y].charts = {}; });
+    let UI = VC.store.get('viro_lj_ui', { view: 'lib', cur: '', fy: '', fa: '', fq: '' });
+    const getC = id => { for (const y of YEARS) if (DB[y].charts[id]) return DB[y].charts[id]; return null; };
+    const allC = () => YEARS.flatMap(y => Object.values(DB[y].charts)).filter(c => !c.del);
+    function mkChart(o) {
+      const yr = parseInt((o.from || today()).slice(0, 4)), sy = Math.min(Math.max(yr, YMIN), NOWY + 1), D = VC.store.get('viro_lj_def', {});
+      return Object.assign({ id: uid(), sy, upd: Date.now(), assay: '', ctl: '', lot: '', inst: D.inst || '', doc: D.doc || '', from: '', to: '', year: String(yr), maxRuns: 30, nEst: 20, cv: 1, mode: 'est', mean: '', sd: '', src: '', rules: Object.fromEntries(RULES.map(r => [r, 1])), runs: [] }, o);
     }
+    /* one-time import of the earlier single-chart version */
+    (() => { const old = VC.store.get('viro_lj', null); if (!old || !old.rows || VC.store.get('viro_lj_mig', 0)) return; VC.store.set('viro_lj_mig', 1); const rows = old.rows.filter(r => r.v !== ''); if (!rows.length) return; const c = mkChart({ assay: old.test || 'Imported chart', ctl: old.ctl || '', runs: old.rows.map(r => [r.v || '', r.d || '']) }); DB[c.sy].charts[c.id] = c; VC.store.set('viro_lj_y' + c.sy, DB[c.sy]); })();
+    /* ---------- save + sync ---------- */
+    let cloudMsg = 'Saved on this device', cloud = null; const unsubs = {}, timers = {};
+    const stamp = () => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    const setStat = t => $('sync').textContent = t;
+    function pushYear(y) {
+      if (!cloud) return; const json = JSON.stringify(Object.values(DB[y].charts));
+      if (json.length > 900000) { setStat('⚠ The ' + y + ' chart store is almost full (1 MB limit). Delete old charts or ask the admin to split the year.'); }
+      cloud.FS.setDoc(cloud.ref(y), { json, savedAt: DB[y].savedAt }).then(() => setStat(cloudMsg + ' · autosaved ' + stamp()), () => setStat('Sync failed — saved on this device'));
+    }
+    function persist(y) { DB[y].savedAt = Date.now(); VC.store.set('viro_lj_y' + y, DB[y]); setStat(cloudMsg + ' · autosaved ' + stamp()); if (cloud) { clearTimeout(timers[y]); timers[y] = setTimeout(() => pushYear(y), 700); } }
+    const touch = c => { c.upd = Date.now(); persist(c.sy); };
+    if (window.VCAuth) VCAuth.onState(st => {
+      Object.values(unsubs).forEach(u => u && u()); Object.keys(unsubs).forEach(k => delete unsubs[k]); cloud = null;
+      if (!VCAuth.docRef('lj_' + NOWY)) { cloudMsg = st.user ? 'Join a department to share charts — saved on this device' : 'Sign in to share charts with your department — saved on this device'; setStat(cloudMsg); return; }
+      cloud = { FS: VCAuth.fs, ref: y => VCAuth.docRef('lj_' + y) }; cloudMsg = '🔒 Synced with ' + (st.deptName || st.dept); setStat(cloudMsg);
+      YEARS.forEach(y => {
+        unsubs[y] = cloud.FS.onSnapshot(cloud.ref(y), snap => {
+          if (snap.metadata.hasPendingWrites) return; const loc = DB[y].charts; let changed = false, needPush = false;
+          if (snap.exists()) { let arr = []; try { arr = JSON.parse(snap.data().json); } catch (e) { arr = []; } const rem = {}; arr.forEach(c => rem[c.id] = c);
+            for (const id in rem) { if (!loc[id] || rem[id].upd > loc[id].upd) { loc[id] = rem[id]; changed = true; } else if (rem[id].upd < loc[id].upd) needPush = true; }
+            for (const id in loc) if (!rem[id]) needPush = true;
+          } else if (Object.keys(loc).length) needPush = true;
+          if (changed) { VC.store.set('viro_lj_y' + y, DB[y]); refresh(); }
+          if (needPush) pushYear(y); else setStat(cloudMsg + (changed ? ' · updated ' + stamp() : ''));
+        }, () => setStat('No access — saved on this device'));
+      });
+    });
+    /* ---------- statistics + rules ---------- */
+    function entries(c) { const o = []; for (let i = 0; i < c.maxRuns; i++) { const r = c.runs[i]; if (r) { const v = parseFloat(r[0]); if (isFinite(v)) o.push({ i, v, d: r[1] || '' }); } } return o; }
+    function stats(c) {
+      const E = entries(c); let mean, sd; const prov = c.mode !== 'fixed';
+      if (!prov) { mean = parseFloat(c.mean); sd = parseFloat(c.sd); } else { const b = E.slice(0, c.nEst).map(e => e.v); if (b.length > 1) { mean = b.reduce((a, x) => a + x, 0) / b.length; sd = Math.sqrt(b.reduce((a, x) => a + (x - mean) ** 2, 0) / (b.length - 1)); } }
+      return { E, mean, sd, prov, ok: isFinite(mean) && isFinite(sd) && sd > 0, nb: Math.min(E.length, c.nEst) };
+    }
+    function evalC(c, st) {
+      const stat = {}, lab = {}, al = []; if (!(st.ok && !st.prov)) return { stat, lab, al, worst: 0, nw: 0, nr: 0 };
+      const P = st.E.map(e => ({ ...e, z: (e.v - st.mean) / st.sd })), R = c.rules, n1 = p => `run ${p.i + 1}`;
+      const mark = (ps, lvl, rule, msg) => { ps.forEach(p => { stat[p.i] = Math.max(stat[p.i] || 0, lvl); (lab[p.i] = lab[p.i] || new Set()).add(rule); }); al.push({ lvl, rule, msg }); };
+      P.forEach(p => { if (R['1-3s'] && Math.abs(p.z) > 3) mark([p], 2, '1-3s', `1-3s — ${n1(p)} (${f(p.v)}) is beyond ±3 SD. REJECT run.`); else if (R['1-2s'] && Math.abs(p.z) > 2) mark([p], 1, '1-2s', `1-2s — ${n1(p)} (${f(p.v)}) is beyond ±2 SD. Warning: inspect further.`); });
+      for (let k = 1; k < P.length; k++) { const a = P[k - 1], b = P[k]; if (R['2-2s'] && ((a.z > 2 && b.z > 2) || (a.z < -2 && b.z < -2))) mark([a, b], 2, '2-2s', `2-2s — runs ${a.i + 1} and ${b.i + 1} both beyond 2 SD on the same side. REJECT (systematic error).`); if (R['R-4s'] && ((a.z > 2 && b.z < -2) || (a.z < -2 && b.z > 2))) mark([a, b], 2, 'R-4s', `R-4s — runs ${a.i + 1} and ${b.i + 1} span more than 4 SD. REJECT (random error).`); }
+      const run = (len, thr, rule, msg) => { if (!R[rule]) return; for (let k = 0; k + len <= P.length; k++) { const w = P.slice(k, k + len); if (w.every(p => p.z > thr) || w.every(p => p.z < -thr)) { mark(w, 2, rule, `${rule} — runs ${w[0].i + 1} to ${w[len - 1].i + 1} ${msg}`); k += len - 1; } } };
+      run(4, 1, '4-1s', 'all beyond 1 SD on the same side. REJECT (bias / drift).'); run(10, 0, '10-x', 'all on the same side of the mean. REJECT (persistent shift).');
+      const vals = Object.values(stat); return { stat, lab, al, worst: Math.max(0, ...vals), nw: vals.filter(v => v === 1).length, nr: vals.filter(v => v === 2).length };
+    }
+    function lock(c, quiet) {
+      const st = stats(c); if (!st.ok) return false; const b = st.E.slice(0, c.nEst);
+      c.mean = +st.mean.toFixed(4); c.sd = +st.sd.toFixed(4); c.mode = 'fixed';
+      c.src = `Established from ${b.length} runs${b[0] && b[0].d ? ' (' + fmtD(b[0].d) + ' to ' + fmtD(b[b.length - 1].d) + ')' : ''}; mean and SD fixed on ${fmtD(today())}`; return true;
+    }
+    /* ---------- chart svg ---------- */
+    function chartSvg(c, st, ev, W, H) {
+      const L = 50, R = 46, T = 14, B = 50, nx = c.maxRuns + 1, ys = st.E.map(e => e.v);
+      let lo = Math.min(...(ys.length ? ys : [0]), st.ok ? st.mean - 3 * st.sd : 0), hi = Math.max(...(ys.length ? ys : [1]), st.ok ? st.mean + 3 * st.sd : 1); const pd = (hi - lo) * .07 || 1; lo -= pd; hi += pd;
+      const sx = x => L + x / nx * (W - L - R), sy = y => H - B - (y - lo) / (hi - lo) * (H - T - B);
+      const st0 = (hi - lo) / 6, mag = 10 ** Math.floor(Math.log10(st0)), step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= st0), every = nx > 36 ? 2 : 1;
+      let s = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="Arial, sans-serif" font-size="12">`;
+      for (let x = 0; x <= nx; x++) { s += `<line x1="${sx(x)}" x2="${sx(x)}" y1="${T}" y2="${H - B}" stroke="#dbe4f0" stroke-width=".6"/>`; if (x % every === 0) s += `<text x="${sx(x)}" y="${H - B + 14}" text-anchor="middle" fill="#222" font-size="11">${x}</text>`; }
+      for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) s += `<line x1="${L}" x2="${W - R}" y1="${sy(v)}" y2="${sy(v)}" stroke="#eef2f7"/><text x="${L - 5}" y="${sy(v) + 4}" text-anchor="end" fill="#222" font-size="11">${f(v, step < 0.1 ? 3 : step < 1 ? 2 : 1)}</text>`;
+      s += `<rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="none" stroke="#64748b"/>`;
+      if (st.ok) {
+        s += `<rect x="${L}" y="${sy(st.mean + 3 * st.sd)}" width="${W - L - R}" height="${sy(st.mean + 2 * st.sd) - sy(st.mean + 3 * st.sd)}" fill="#ef4444" opacity=".08"/><rect x="${L}" y="${sy(st.mean - 2 * st.sd)}" width="${W - L - R}" height="${sy(st.mean - 3 * st.sd) - sy(st.mean - 2 * st.sd)}" fill="#ef4444" opacity=".08"/>`;
+        [[3, 'p3', '+3SD'], [2, 'p2', '+2SD'], [1, 'p1', '+1SD'], [0, 'm', 'Mean'], [-1, 'm1', '−1SD'], [-2, 'm2', '−2SD'], [-3, 'm3', '−3SD']].forEach(([k, cl, n]) => { const y = sy(st.mean + k * st.sd); s += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="${COL[cl]}" stroke-width="${k === 0 ? 2.2 : 1.6}" ${st.prov ? 'stroke-dasharray="6 4"' : ''}/><text x="${W - R + 4}" y="${y + 4}" fill="${COL[cl]}" font-weight="700">${n}</text>`; });
+      }
+      if (st.E.length > 1) s += `<polyline fill="none" stroke="#2563eb" stroke-width="1.6" points="${st.E.map(p => `${sx(p.i + 1)},${sy(p.v)}`).join(' ')}"/>`;
+      st.E.forEach(p => {
+        const lv = ev.stat[p.i] || 0, x = sx(p.i + 1), y = sy(p.v);
+        if (lv === 0) s += `<circle cx="${x}" cy="${y}" r="3.8" fill="#000"/>`;
+        else { const col = lv === 2 ? '#dc2626' : '#f97316', lb = [...ev.lab[p.i]].join(', ');
+          s += lv === 2 ? `<polygon points="${x},${y - 9} ${x + 9},${y} ${x},${y + 9} ${x - 9},${y}" fill="${col}" stroke="#fff" stroke-width="1.3"/>` : `<polygon points="${x},${y - 8} ${x + 7.5},${y + 6} ${x - 7.5},${y + 6}" fill="${col}" stroke="#fff" stroke-width="1.3"/>`;
+          s += `<text x="${Math.min(Math.max(x, L + 14), W - R - 14)}" y="${Math.max(y - 13, T + 10)}" text-anchor="middle" font-size="11" font-weight="800" fill="${col}" stroke="#fff" stroke-width="3" paint-order="stroke">${esc(lb)}</text>`; }
+      });
+      if (c.cv !== 0 && st.ok) s += `<text x="${L + 10}" y="${T + 20}" font-size="16" font-weight="900" fill="#111" stroke="#fff" stroke-width="4" paint-order="stroke">CV = ${f(st.sd / st.mean * 100, 1)} %</text>`;
+      s += `<text x="${(L + W - R) / 2}" y="${H - 22}" text-anchor="middle" fill="#111" font-size="11.5" font-weight="700">Run number</text>`;
+      const ly = H - 6; s += `<circle cx="${L + 8}" cy="${ly - 4}" r="3.8" fill="#000"/><text x="${L + 16}" y="${ly}" font-size="11">In control</text><polygon points="${L + 98},${ly - 11} ${L + 105},${ly + 1} ${L + 91},${ly + 1}" fill="#f97316"/><text x="${L + 110}" y="${ly}" font-size="11">Warning (1-2s)</text><polygon points="${L + 206},${ly - 12} ${L + 214},${ly - 4} ${L + 206},${ly + 4} ${L + 198},${ly - 4}" fill="#dc2626"/><text x="${L + 220}" y="${ly}" font-size="11">Rejection rule violated</text>${st.prov ? `<text x="${W - R}" y="${ly}" text-anchor="end" font-size="11" fill="#6366f1" font-weight="700">Provisional limits — baseline ${st.nb}/${c.nEst} runs</text>` : ''}</svg>`;
+      return s;
+    }
+    const statusOf = (c, st, ev) => st.prov ? ['n', `ESTABLISHING BASELINE (${st.nb}/${c.nEst} runs)`] : !st.ok ? ['n', 'NO LIMITS'] : ev.nr ? ['r', `OUT OF CONTROL — ${ev.nr} run${ev.nr > 1 ? 's' : ''} rejected`] : ev.nw ? ['w', `WARNING — ${ev.nw} run${ev.nw > 1 ? 's' : ''} beyond 2 SD`] : ['g', 'IN CONTROL'];
+    const runTxt = (ev, i) => { const l = ev.stat[i]; return l ? (l === 2 ? 'REJECT ' : 'WARN ') + [...ev.lab[i]].join(',') : 'OK'; };
+    /* ---------- library ---------- */
+    function saveUI() { VC.store.set('viro_lj_ui', UI); }
+    function refresh() { if (UI.view === 'lib') renderLib(); else if (getC(UI.cur) && !getC(UI.cur).del) { updEd(); } }
+    function renderLib() {
+      $('lib').style.display = ''; $('ed').style.display = 'none'; $('sheet').innerHTML = '';
+      const A = allC(), years = [...new Set(A.map(c => c.sy))].sort((a, b) => b - a), assays = [...new Set(A.map(c => c.assay).filter(Boolean))].sort();
+      const q = (UI.fq || '').toLowerCase(), L = A.filter(c => (!UI.fy || String(c.sy) === String(UI.fy)) && (!UI.fa || c.assay === UI.fa) && (!q || (c.assay + ' ' + c.ctl + ' ' + c.lot).toLowerCase().includes(q))).sort((a, b) => (b.from || '').localeCompare(a.from || '') || b.upd - a.upd);
+      let h = `<div class="row" style="align-items:end"><div class="field"><label>Year</label><select id="fy"><option value="">All years</option>${YEARS.slice().reverse().map(y => `<option value="${y}" ${String(UI.fy) === String(y) ? 'selected' : ''}>${y}${years.includes(y) ? ' (' + A.filter(c => c.sy === y).length + ')' : ''}</option>`).join('')}</select></div><div class="field"><label>Assay / pathogen</label><select id="fa"><option value="">All assays</option>${assays.map(a => `<option ${UI.fa === a ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></div><div class="field"><label>Search</label><input id="fq" type="search" value="${esc(UI.fq || '')}" placeholder="assay, control, lot" /></div><div class="field"><button type="button" id="nw">+ New chart</button></div></div><div id="newp"></div>`;
+      if (!L.length) h += `<p class="hint">${A.length ? 'No charts match the filters.' : 'No charts yet. Click “+ New chart” to start one — one chart is normally used for one month, per assay and control level.'}</p>`;
+      let last = null;
+      L.forEach(c => { if (c.sy !== last) { if (last !== null) h += '</div>'; h += `<div class="yh">${c.sy}</div><div class="cards">`; last = c.sy; }
+        const st = stats(c), ev = evalC(c, st), [k, t] = statusOf(c, st, ev);
+        h += `<div class="cc"><h4>${esc(c.assay || 'Untitled assay')}${c.ctl ? ' — ' + esc(c.ctl) : ''}</h4><div class="sub">${esc(fmtD(c.from) || '—')} → ${esc(fmtD(c.to) || '—')}${c.lot ? ' · Lot ' + esc(c.lot) : ''}</div><div><span class="chip2 ${k}">${esc(t)}</span></div><div class="sub">${st.E.length}/${c.maxRuns} runs · ${st.ok ? 'mean ' + f(st.mean) + ' · SD ' + f(st.sd) + (st.prov ? ' (provisional)' : ' (fixed)') : 'limits not set yet'}</div><div class="acts"><button type="button" data-open="${c.id}">Open</button><button type="button" class="secondary" data-next="${c.id}">Next month</button><button type="button" class="secondary" data-del="${c.id}">Delete</button></div></div>`; });
+      if (last !== null) h += '</div>';
+      $('lib').innerHTML = h;
+      $('fy').addEventListener('change', () => { UI.fy = $('fy').value; saveUI(); renderLib(); }); $('fa').addEventListener('change', () => { UI.fa = $('fa').value; saveUI(); renderLib(); });
+      $('fq').addEventListener('input', () => { UI.fq = $('fq').value; saveUI(); const p = $('fq').selectionStart; renderLib(); $('fq').focus(); $('fq').setSelectionRange(p, p); });
+      $('nw').addEventListener('click', newPanel);
+      $('lib').querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => openC(b.dataset.open)));
+      $('lib').querySelectorAll('[data-next]').forEach(b => b.addEventListener('click', () => nextMonth(getC(b.dataset.next))));
+      $('lib').querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => { const c = getC(b.dataset.del); if (!confirm(`Delete chart "${c.assay} ${c.ctl}" (${fmtD(c.from)})? This cannot be undone.`)) return; DB[c.sy].charts[c.id] = { id: c.id, sy: c.sy, upd: Date.now(), del: 1 }; persist(c.sy); renderLib(); }));
+    }
+    function monthDefaults() { const d = new Date(); return [ymd(new Date(d.getFullYear(), d.getMonth(), 1)), ymd(new Date(d.getFullYear(), d.getMonth() + 1, 0))]; }
+    function newPanel() {
+      const [f1, t1] = monthDefaults(), D = VC.store.get('viro_lj_def', {}), A = allC(), fixed = A.filter(c => c.mode === 'fixed').sort((a, b) => (b.from || '').localeCompare(a.from || '')), assays = [...new Set(A.map(c => c.assay).filter(Boolean))];
+      $('newp').innerHTML = `<div class="newp"><h3 style="margin-top:0">New chart</h3><div class="row"><div class="field"><label>Assay / pathogen</label><input id="nA" list="dlA" placeholder="e.g. Measles IgM ELISA" /><datalist id="dlA">${assays.map(a => `<option value="${esc(a)}">`).join('')}</datalist></div><div class="field"><label>Control name / level</label><input id="nC" placeholder="e.g. Positive control" /></div><div class="field"><label>Control lot no.</label><input id="nL" /></div><div class="field"><label>Instrument</label><input id="nI" value="${esc(D.inst || '')}" /></div></div>
+      <div class="row"><div class="field"><label>From</label><input id="nF" type="date" value="${f1}" /></div><div class="field"><label>To</label><input id="nT" type="date" value="${t1}" /></div><div class="field"><label>Runs on this chart</label><input id="nR" type="number" min="10" max="45" value="${D.maxRuns || 30}" /></div><div class="field"><label>Runs used to establish mean &amp; SD</label><input id="nE" type="number" min="5" max="60" value="${D.nEst || 20}" /></div></div>
+      <div class="field"><label>Mean and SD for this chart</label></div>
+      <div class="rules" style="flex-direction:column;gap:6px"><label><input type="radio" name="ms" value="new" checked /> New average — calculated from the first runs entered on this chart, then fixed automatically</label><label><input type="radio" name="ms" value="copy" ${fixed.length ? '' : 'disabled'} /> Use the fixed mean &amp; SD of an existing chart</label><div class="field" id="cpw" style="display:none"><select id="nCp">${fixed.map(c => `<option value="${c.id}">${esc(c.assay)} — ${esc(c.ctl || '—')} · ${fmtD(c.from)}–${fmtD(c.to)} · mean ${f(c.mean)}, SD ${f(c.sd)}</option>`).join('')}</select></div><label><input type="radio" name="ms" value="man" /> Enter mean &amp; SD manually (kit insert / previously established)</label><div class="row" id="mnw" style="display:none"><div class="field"><label>Mean</label><input id="nM" type="number" step="any" /></div><div class="field"><label>SD</label><input id="nS" type="number" step="any" /></div></div></div>
+      <div class="action-row"><button type="button" id="nOk">Create chart</button><button type="button" class="secondary" id="nNo">Cancel</button></div></div>`;
+      const sw = () => { const v = document.querySelector('[name=ms]:checked').value; $('cpw').style.display = v === 'copy' ? '' : 'none'; $('mnw').style.display = v === 'man' ? '' : 'none'; };
+      document.querySelectorAll('[name=ms]').forEach(r => r.addEventListener('change', sw)); $('nNo').addEventListener('click', () => $('newp').innerHTML = '');
+      $('nA').addEventListener('change', () => { const m = A.filter(c => c.assay === $('nA').value).sort((a, b) => b.upd - a.upd)[0]; if (m) { if (!$('nC').value) $('nC').value = m.ctl; if (!$('nI').value) $('nI').value = m.inst; $('nR').value = m.maxRuns; $('nE').value = m.nEst; const pick = fixed.find(c => c.assay === m.assay && c.ctl === m.ctl); if (pick && $('nCp')) $('nCp').value = pick.id; } });
+      $('nOk').addEventListener('click', () => {
+        const a = $('nA').value.trim(); if (!a) { alert('Please enter the assay / pathogen name.'); $('nA').focus(); return; }
+        const o = { assay: a, ctl: $('nC').value.trim(), lot: $('nL').value.trim(), inst: $('nI').value.trim(), from: $('nF').value, to: $('nT').value, maxRuns: Math.min(45, Math.max(10, +$('nR').value || 30)), nEst: Math.min(60, Math.max(5, +$('nE').value || 20)) }, v = document.querySelector('[name=ms]:checked').value;
+        if (v === 'copy') { const src = getC($('nCp').value); if (!src) { alert('Choose a chart to copy from.'); return; } Object.assign(o, { mode: 'fixed', mean: src.mean, sd: src.sd, src: `Copied from chart “${src.assay}${src.ctl ? ' — ' + src.ctl : ''}” (${fmtD(src.from)} to ${fmtD(src.to)}): ${src.src || 'fixed values'}` }); }
+        if (v === 'man') { const m = parseFloat($('nM').value), s = parseFloat($('nS').value); if (!isFinite(m) || !(s > 0)) { alert('Enter a valid mean and an SD above 0.'); return; } Object.assign(o, { mode: 'fixed', mean: m, sd: s, src: `Entered manually (kit insert / previously established values) on ${fmtD(today())}` }); }
+        VC.store.set('viro_lj_def', { inst: o.inst, maxRuns: o.maxRuns, nEst: o.nEst, doc: (VC.store.get('viro_lj_def', {}).doc || '') });
+        const c = mkChart(o); DB[c.sy].charts[c.id] = c; persist(c.sy); openC(c.id);
+      });
+      $('nA').focus();
+    }
+    function nextMonth(c) {
+      const d = new Date((c.to || today()) + 'T00:00:00'); d.setDate(d.getDate() + 1); const e = new Date(d.getFullYear(), d.getMonth() + 1, 0), st = stats(c);
+      const n = mkChart({ assay: c.assay, ctl: c.ctl, lot: c.lot, inst: c.inst, doc: c.doc, maxRuns: c.maxRuns, nEst: c.nEst, rules: { ...c.rules }, from: ymd(d), to: ymd(e), year: String(d.getFullYear()), mode: c.mode === 'fixed' ? 'fixed' : 'est', mean: c.mean, sd: c.sd, src: c.mode === 'fixed' ? `${c.src} — carried forward from the chart of ${fmtD(c.from)} to ${fmtD(c.to)}` : '' });
+      if (c.mode !== 'fixed') { /* baseline not finished: continue establishing on the new chart */ n.runs = []; }
+      DB[n.sy].charts[n.id] = n; persist(n.sy); openC(n.id);
+    }
+    /* ---------- editor ---------- */
+    function openC(id) { UI.view = 'ed'; UI.cur = id; saveUI(); buildEd(); window.scrollTo(0, 0); }
+    function backLib() { UI.view = 'lib'; saveUI(); renderLib(); }
+    function buildEd() {
+      const c = getC(UI.cur); if (!c || c.del) { backLib(); return; }
+      $('lib').style.display = 'none'; $('ed').style.display = '';
+      const inp = (id, l, k, type = 'text', extra = '') => `<div class="field"><label>${l}</label><input id="${id}" data-f="${k}" type="${type}" value="${esc(c[k] || '')}" ${extra} /></div>`;
+      $('ed').innerHTML = `<div class="action-row"><button type="button" class="secondary" id="bk">← All charts</button><button type="button" id="pr">Print (A4, colour)</button><button type="button" class="secondary" id="nx">Next month chart</button></div>
+      <div class="row">${inp('eA', 'Assay / pathogen', 'assay')}${inp('eC', 'Control name / level', 'ctl')}${inp('eL', 'Control lot no.', 'lot')}${inp('eI', 'Instrument', 'inst')}</div>
+      <div class="row">${inp('eF', 'From', 'from', 'date')}${inp('eT', 'To', 'to', 'date')}${inp('eY', 'Year', 'year')}${inp('eD', 'Document / format no.', 'doc')}<div class="field"><label>Institute name (all printouts)</label><input id="eN" value="${esc(instName())}" /></div></div>
+      <div class="row"><div class="field"><label>Runs on this chart</label><input id="eR" type="number" min="10" max="45" value="${c.maxRuns}" /></div><div class="field"><label>Runs used to establish mean &amp; SD</label><input id="eE" type="number" min="5" max="60" value="${c.nEst}" /></div><div class="field"><label>Coefficient of variation</label><label style="display:flex;gap:6px;align-items:center;font-weight:700"><input type="checkbox" id="eCV" ${c.cv !== 0 ? 'checked' : ''} /> Show CV on page, chart and printout</label></div></div>
+      <div class="field"><label>Rules applied (untick any rule your lab does not follow)</label><div class="rules">${RULES.map(r => `<label title="${esc(RINFO[r][1])}"><input type="checkbox" data-r="${r}" ${c.rules[r] ? 'checked' : ''} /> ${r}</label>`).join('')}</div></div>
+      <details style="margin:6px 0"><summary>What do the rules mean?</summary><ul class="hint" style="line-height:1.6">${RULES.map(r => `<li><b>${r}</b> — ${RINFO[r][0]}: ${esc(RINFO[r][1])}</li>`).join('')}</ul></details>
+      <div class="basis" id="basis"></div><div id="alerts"></div>
+      <div class="lay"><div><div class="twrap"><table class="ljt" id="tbl"></table></div></div><div><div class="lim" id="lim"></div><div class="chartbox" id="chart"></div><p class="hint">Black dot = in control · orange ▲ = warning · red ◆ = rejection (rule shown next to the point). Mean and SD are fixed once the baseline runs are complete, so later runs are always judged against the same limits.</p></div></div>`;
+      $('ed').querySelectorAll('[data-f]').forEach(e => e.addEventListener('input', () => { c[e.dataset.f] = e.value; if (e.dataset.f === 'doc') { const D = VC.store.get('viro_lj_def', {}); D.doc = e.value; VC.store.set('viro_lj_def', D); } touch(c); updEd(true); }));
+      $('eN').addEventListener('input', () => { const D = VC.store.get(INSTK, {}); D.lab = $('eN').value; VC.store.set(INSTK, D); updEd(true); });
+      $('eR').addEventListener('change', () => { c.maxRuns = Math.min(45, Math.max(10, +$('eR').value || 30)); $('eR').value = c.maxRuns; touch(c); tbl(); updEd(); });
+      $('eE').addEventListener('change', () => { c.nEst = Math.min(60, Math.max(5, +$('eE').value || 20)); $('eE').value = c.nEst; touch(c); autoLock(c); updEd(); });
+      $('eCV').addEventListener('change', () => { c.cv = $('eCV').checked ? 1 : 0; touch(c); updEd(); });
+      $('ed').querySelectorAll('[data-r]').forEach(e => e.addEventListener('change', () => { c.rules[e.dataset.r] = e.checked ? 1 : 0; touch(c); updEd(); }));
+      $('bk').addEventListener('click', backLib); $('pr').addEventListener('click', () => { updEd(true); window.print(); }); $('nx').addEventListener('click', () => nextMonth(c));
+      tbl(); updEd();
+    }
+    function autoLock(c) { if (c.mode === 'est' && entries(c).length >= c.nEst && lock(c)) return true; return false; }
     function tbl() {
-      $('tbl').innerHTML = '<tr><th>SL</th><th>' + esc(S.unit || 'Value') + '</th><th>Date</th></tr>' + S.rows.map((r, i) => `<tr data-i="${i}"><td style="text-align:center;width:34px"><b>${i + 1}</b></td><td><input data-k="v" type="number" step="any" inputmode="decimal" value="${esc(r.v)}" /></td><td><input data-k="d" type="date" value="${esc(r.d)}" style="min-width:118px" /></td></tr>`).join('');
-      $('tbl').querySelectorAll('input').forEach(e => e.addEventListener('input', () => { S.rows[+e.closest('tr').dataset.i][e.dataset.k] = e.value; save(); render(false); }));
+      const c = getC(UI.cur); $('tbl').innerHTML = '<tr><th>SL</th><th>Date</th><th>Value</th><th>SD index</th><th>Status</th></tr>' + Array.from({ length: c.maxRuns }, (_, i) => { const r = c.runs[i] || ['', '']; return `<tr data-i="${i}"><td><b>${i + 1}</b></td><td><input data-k="1" type="date" value="${esc(r[1])}" style="min-width:112px" /></td><td><input data-k="0" type="number" step="any" inputmode="decimal" value="${esc(r[0])}" /></td><td class="z"></td><td class="s"></td></tr>`; }).join('');
+      $('tbl').querySelectorAll('input').forEach(e => e.addEventListener('input', () => {
+        const c2 = getC(UI.cur), tr = e.closest('tr'), i = +tr.dataset.i; while (c2.runs.length <= i) c2.runs.push(['', '']); c2.runs[i][+e.dataset.k] = e.value;
+        if (e.dataset.k === '0' && e.value !== '' && !c2.runs[i][1]) { c2.runs[i][1] = today(); tr.querySelector('[data-k="1"]').value = c2.runs[i][1]; }
+        while (c2.runs.length && !c2.runs[c2.runs.length - 1][0] && !c2.runs[c2.runs.length - 1][1]) c2.runs.pop();
+        const wasEst = c2.mode === 'est', locked = autoLock(c2); touch(c2); updEd(); if (locked && wasEst) setTimeout(() => alert(`Mean and SD have been calculated from the first ${c2.nEst} runs and are now fixed.\n\nMean ${f(c2.mean, 4)}, SD ${f(c2.sd, 4)}. Further runs will be judged against these limits.`), 50);
+      }));
     }
-    function sheet(st, ev) {
-      const al = !st.ok ? '' : ev.al.length ? ev.al.map(a => `<div class="${a.lvl === 2 ? 'r' : 'w'}">${a.lvl === 2 ? 'REJECT' : 'WARNING'}: ${esc(a.msg.replace(/ — REJECT.*$/, '').replace(/^1-2s warning: /, ''))}</div>`).join('') : '<div class="g">All values within control limits — no rule triggered.</div>';
-      const lim = st.ok ? [['SD', st.sd], ['Mean', st.mean], ['(+) 3SD', st.mean + 3 * st.sd], ['(+) 2SD', st.mean + 2 * st.sd], ['(+) 1SD', st.mean + st.sd], ['(−) 1SD', st.mean - st.sd], ['(−) 2SD', st.mean - 2 * st.sd], ['(−) 3SD', st.mean - 3 * st.sd]] : [];
-      const hit = new Set(ev.al.map(a => a.rule)), RU = [['1-2s', '1<sub>2s</sub>', 'One control observation exceeds mean ± 2s.', 'Warning (inspect further; do not reject alone)', 'Early warning for random or systematic error'], ['1-3s', '1<sub>3s</sub>', 'One control observation exceeds mean ± 3s.', 'Reject run', 'Random error (or large systematic shift)'], ['2-2s', '2<sub>2s</sub>', 'Two consecutive control observations exceed the same mean + 2s or mean − 2s limit (within one run across levels, or across two consecutive runs).', 'Reject run', 'Systematic error'], ['R-4s', 'R<sub>4s</sub>', 'One control in a run exceeds +2s and another exceeds −2s (total range exceeds 4s).', 'Reject run', 'Random error'], ['4-1s', '4<sub>1s</sub>', 'Four consecutive control observations exceed the same mean + 1s or mean − 1s limit.', 'Reject run', 'Systematic error (bias / drift)'], ['10-x', '10<sub>x</sub>', 'Ten consecutive control observations fall on the same side of the mean.', 'Reject run', 'Systematic error (persistent shift)']];
-      const head = `<h1>Manipal Institute of Virology – Quality Control (LJ) Chart</h1><div class="hd"><span><b>Period</b>${esc(S.month)}</span><span><b>Year</b>${esc(S.year)}</span><span><b>Test</b>${esc(S.test)}${S.ctl ? ' · ' + esc(S.ctl) : ''}</span></div>`;
-      $('sheet').innerHTML = `<div class="pgx">${head}<div class="pm"><table class="pt"><colgroup><col style="width:10mm"><col style="width:24mm"><col style="width:26mm"></colgroup><tr><th>SL</th><th>${esc(S.unit || 'Value')}</th><th>Date</th></tr>${S.rows.map((r, i) => { const l = ev.stat[i] || 0; return `<tr class="${l === 2 ? 'r' : l === 1 ? 'w' : ''}"><td><b>${i + 1}</b></td><td>${r.v !== '' ? esc(r.v) : ''}</td><td>${esc(fmtD(r.d))}</td></tr>`; }).join('')}</table>` +
-        `<table class="pl2">${lim.map(([a, b]) => `<tr><th>${a}</th></tr><tr><td><b>${f(b)}</b></td></tr>`).join('')}</table><div>${chart(900, 560, st, ev)}</div></div><div class="sg"><span>Done by</span><span>Verified by</span><span>Date</span></div></div>` +
-        `<div class="pgx pg2">${head}<h2>Warnings and rejections for this chart</h2><div class="pal">${al}</div><h2>Westgard rules</h2><table class="rt"><tr><th>Rule</th><th>Definition</th><th>Action</th><th>Primary error detected</th></tr>${RU.map(r => `<tr class="${hit.has(r[0]) ? (r[0] === '1-2s' ? 'hitw' : 'hit') : ''}"><td><b>${r[1]}</b></td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td></tr>`).join('')}</table><p class="hint2">Highlighted rows were triggered by the values on this chart.</p></div>`;
+    function updEd(sheetOnly) {
+      const c = getC(UI.cur); if (!c) return; const st = stats(c), ev = evalC(c, st), [k, t] = statusOf(c, st, ev);
+      if (!sheetOnly) {
+        $('basis').innerHTML = c.mode === 'fixed' ? `<b>Mean ${f(c.mean, 4)} · SD ${f(c.sd, 4)} (fixed)</b><br>${esc(c.src || 'Fixed values')}<div class="acts"><button type="button" class="secondary" id="ub">Re-establish (new average)</button></div>`
+          : `<b>Establishing baseline:</b> ${st.nb} of ${c.nEst} runs entered. Mean and SD are calculated from the first ${c.nEst} runs and then <b>fixed automatically</b>. Limits shown are provisional.<div class="acts"><button type="button" class="secondary" id="lk" ${st.E.length > 1 ? '' : 'disabled'}>Fix mean &amp; SD now (${Math.min(st.E.length, c.nEst)} runs)</button></div>`;
+        if ($('ub')) $('ub').addEventListener('click', () => { if (!confirm('Discard the fixed mean and SD and calculate a new average from the runs on this chart?\n\nThis changes the control limits of this chart.')) return; c.mode = 'est'; c.mean = ''; c.sd = ''; c.src = ''; touch(c); autoLock(c); updEd(); });
+        if ($('lk')) $('lk').addEventListener('click', () => { const n = Math.min(st.E.length, c.nEst); if (n < 20 && !confirm(`Only ${n} runs are available. Most guidelines suggest 20–30 runs to establish a reliable mean and SD.\n\nFix the values anyway?`)) return; if (lock(c)) { touch(c); updEd(); } });
+        $('lim').innerHTML = st.ok ? [['Mean', st.mean, 3, null], ['SD', st.sd, 3, null], c.cv !== 0 ? ['CV %', st.sd / st.mean * 100, 1, null] : [null], [null, null], [null, null], ['+3SD', st.mean + 3 * st.sd, 3, 'p3'], ['+2SD', st.mean + 2 * st.sd, 3, 'p2'], ['+1SD', st.mean + st.sd, 3, 'p1'], ['−1SD', st.mean - st.sd, 3, 'm1'], ['−2SD', st.mean - 2 * st.sd, 3, 'm2'], ['−3SD', st.mean - 3 * st.sd, 3, 'm3']].filter(x => x[0]).map(([a, b, d, cl]) => `<div ${cl ? `style="border-color:${COL[cl]}"` : ''}>${a}<b>${f(b, d)}</b></div>`).join('') : '<div style="grid-column:1/-1">Enter at least 2 values (or fixed mean and SD) to draw the limits.</div>';
+        $('chart').innerHTML = chartSvg(c, st, ev, 900, 540);
+        $('alerts').innerHTML = `<div class="al ${k}"><b>${esc(t)}</b></div>` + ev.al.map(a => `<div class="al ${a.lvl === 2 ? 'r' : 'w'}">${a.lvl === 2 ? '⛔' : '⚠️'} ${esc(a.msg)}</div>`).join('');
+        document.querySelectorAll('#tbl tr[data-i]').forEach(tr => { const i = +tr.dataset.i, l = ev.stat[i] || 0, r = c.runs[i], v = r ? parseFloat(r[0]) : NaN; tr.className = l === 2 ? 'r' : l === 1 ? 'w' : ''; tr.querySelector('.z').textContent = st.ok && isFinite(v) ? f((v - st.mean) / st.sd, 2) : ''; tr.querySelector('.s').textContent = isFinite(v) && !st.prov && st.ok ? runTxt(ev, i) : ''; });
+      }
+      sheet(c, st, ev, k, t);
     }
-    [['hTest', 'test'], ['hCtl', 'ctl'], ['hMonth', 'month'], ['hYear', 'year'], ['hUnit', 'unit'], ['mode', 'mode'], ['mMean', 'mean'], ['mSd', 'sd']].forEach(([id, k]) => { $(id).value = S[k]; $(id).addEventListener('input', () => { S[k] = $(id).value; save(); render(k === 'unit'); }); });
-    $('ex').addEventListener('click', () => { const v = [2.058, 1.599, 1.759, 1.590, 1.875, 2.175, 1.908, 1.810, 1.628, 1.376], d = ['2026-09-26', '2026-10-05', '2026-10-09', '2026-10-18', '2026-10-28', '2026-11-06', '2026-11-09', '2026-11-13', '2026-11-17', '2026-12-02']; S.rows = Array.from({ length: N }, (_, i) => i < 10 ? { v: String(v[i]), d: d[i], r: '', a: '' } : blank()); S.test = S.test || 'Anti-Measles IgM ELISA'; S.month = S.month || 'Jul – Dec'; S.mode = 'data'; $('hTest').value = S.test; $('hMonth').value = S.month; $('mode').value = 'data'; save(); render(true); });
-    $('clr').addEventListener('click', () => { if (!confirm('Clear all entered values?')) return; S.rows = Array.from({ length: N }, blank); save(); render(true); });
-    $('prt').addEventListener('click', () => window.print());
-    tbl(); render(false);
+    /* ---------- printout ---------- */
+    function sheet(c, st, ev, k, t) {
+      const rh = Math.min(4.6, 128 / (c.maxRuns + 1)), lm = st.ok ? [['Mean', st.mean, 3], ['SD', st.sd, 3], ...(c.cv !== 0 ? [['CV %', st.sd / st.mean * 100, 1]] : []), ['+3SD', st.mean + 3 * st.sd, 3, 'p3'], ['+2SD', st.mean + 2 * st.sd, 3, 'p2'], ['+1SD', st.mean + st.sd, 3, 'p1'], ['−1SD', st.mean - st.sd, 3, 'm1'], ['−2SD', st.mean - 2 * st.sd, 3, 'm2'], ['−3SD', st.mean - 3 * st.sd, 3, 'm3'], ['Runs', st.E.length, 0]] : [];
+      const rows = Array.from({ length: c.maxRuns }, (_, i) => { const r = c.runs[i] || ['', ''], v = parseFloat(r[0]), has = isFinite(v), l = ev.stat[i] || 0; return `<tr class="${l === 2 ? 'r' : l === 1 ? 'w' : ''}"><td><b>${i + 1}</b></td><td>${esc(fmtD(r[1]))}</td><td>${has ? esc(r[0]) : ''}</td><td>${has && st.ok ? f((v - st.mean) / st.sd, 2) : ''}</td><td class="s">${has && st.ok && !st.prov ? runTxt(ev, i) : ''}</td></tr>`; }).join('');
+      const used = RULES.filter(r => c.rules[r]).join(', ') || 'none';
+      $('sheet').style.setProperty('--rh', rh + 'mm');
+      $('sheet').innerHTML = `<div class="ph"><div class="inst">${esc(instName())}</div><div class="ttl">QUALITY CONTROL — LEVEY-JENNINGS CHART</div></div>
+        <table class="hf"><colgroup><col style="width:26%"><col style="width:17%"><col style="width:10%"><col style="width:12%"><col style="width:9%"><col style="width:9%"><col style="width:6%"><col style="width:11%"></colgroup><tr><th>Assay</th><th>Control / level</th><th>Lot no.</th><th>Instrument</th><th>From</th><th>To</th><th>Year</th><th>Doc. no.</th></tr><tr><td>${esc(c.assay)}</td><td>${esc(c.ctl)}</td><td>${esc(c.lot)}</td><td>${esc(c.inst)}</td><td>${esc(fmtD(c.from))}</td><td>${esc(fmtD(c.to))}</td><td>${esc(c.year)}</td><td>${esc(c.doc)}</td></tr></table>
+        <div class="bd"><table class="pt"><colgroup><col style="width:8mm"><col style="width:20mm"><col style="width:16mm"><col style="width:14mm"><col></colgroup><tr><th>SL</th><th>Date</th><th>Value</th><th>SD index</th><th>Status</th></tr>${rows}</table>
+        <div class="rc"><table class="lm"><tr>${lm.map(x => `<th ${x[3] ? `style="border-top:3px solid ${COL[x[3]]}"` : ''}>${x[0]}</th>`).join('')}</tr><tr>${lm.map(x => `<td>${f(x[1], x[2])}</td>`).join('')}</tr></table>${chartSvg(c, st, ev, 900, 540)}
+        <div class="inf"><b>Mean &amp; SD:</b> ${esc(c.mode === 'fixed' ? c.src : 'Provisional — baseline not yet complete (' + st.nb + '/' + c.nEst + ' runs)')}<br><b>Rules applied:</b> ${esc(used)} &nbsp;·&nbsp; <b>Result:</b> <span class="res ${k}">${esc(t)}</span></div></div></div>
+        <div class="bt"><div class="rm"><b>Review remarks / corrective action for flagged runs</b><div class="ln"></div><div class="ln"></div></div><div class="sgs"><div>Verified by</div><div>Date</div></div></div>
+        <div class="ft2"><span>Chart ID: ${esc(c.id)}</span><span>Printed on ${fmtD(today())} · Viro Calculator</span></div>`;
+    }
+    window.addEventListener('beforeprint', () => { if (UI.view === 'ed') updEd(true); });
+    if (UI.view === 'ed' && getC(UI.cur) && !getC(UI.cur).del) buildEd(); else { UI.view = 'lib'; renderLib(); }
+    setStat(cloudMsg);
 
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js');
   });
