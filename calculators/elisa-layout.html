@@ -30,16 +30,17 @@
     @media (max-width: 560px) { .ctl { grid-template-columns: 1fr 1fr; } .pl .c { font-size: .55rem; min-height: 30px; } }
     @media print {
       @page { size: A4 landscape; margin: 10mm 8mm; } .container > *:not(#sheet) { display: none !important; }
-      #sheet { display: block !important; color: #000; background: #fff; }
+      #sheet { display: block !important; color: #000; background: #fff; font-size: 9pt; }
       .pg { height: 186mm; display: flex; flex-direction: column; break-after: page; } .pg:last-child { break-after: auto; }
-      .pg h1 { margin: 0; text-align: center; font-size: 15pt; } .pg h2 { margin: 2px 0 6px; text-align: center; font-size: 12pt; font-weight: 600; }
-      .pg .mn { flex: 1; display: grid; grid-template-columns: minmax(0,1.4fr) minmax(0,1fr); gap: 6mm; min-height: 0; }
-      .pg .side { display: block; } .pg h1, .pg h2 { color: #000 !important; } .pg .mn > div:first-child { display: flex; flex-direction: column; min-height: 0; } .pg .pl { flex: 1; min-height: 0; } .pg .pl .c, .pg .pl .c.blank, .pg .pl .c.NC, .pg .pl .c.PC, .pg .pl .c.CAL, .pg .pl .c.S { background: #fff !important; min-height: 0; font-size: 8.5pt; border: 1px solid #000; border-radius: 0; }
-      .pg .pl .c.blank, .pg .pl .c.NC, .pg .pl .c.PC, .pg .pl .c.CAL { font-weight: 800; border: 2px solid #000; } .pg .pl .c.rem { border: 1px dashed #777; background: #fff !important; }
-      .pg .pl .h { font-size: 9pt; color: #000; }
-      .pg .lg { font-size: 8pt; } .pg .lg i { display: none; }
-      .pg .side table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 8pt; margin-bottom: 4mm; } .pg .side th, .pg .side td { border: 1px solid #000; padding: 2px 4px; text-align: left; height: 6.2mm; } .pg .side th { background: #fff; font-weight: 800; }
-      .pg .side h3 { margin: 0 0 2px; font-size: 9.5pt; }
+      .pg h1 { margin: 0; text-align: center; font-size: 15pt; color: #000; } .pg h2 { margin: 2px 0 6px; text-align: center; font-size: 12pt; font-weight: 600; color: #000; }
+      .pg .pl { flex: 1; min-height: 0; } .pg .pl .c, .pg .pl .c.blank, .pg .pl .c.NC, .pg .pl .c.PC, .pg .pl .c.CAL, .pg .pl .c.S { background: #fff !important; min-height: 0; font-size: 8.5pt; border: 1px solid #000; border-radius: 0; font-weight: 600; justify-content: flex-start; padding-left: 4px; text-align: left; }
+      .pg .pl .c.blank, .pg .pl .c.NC, .pg .pl .c.PC, .pg .pl .c.CAL { font-weight: 800; } .pg .pl .c.rem { border: 1px solid #000; background: #fff !important; } .pg .pl .h { font-size: 9pt; color: #000; }
+      .pg .box { border: 1px solid #000; margin-top: 4mm; padding: 3mm 4mm; display: grid; grid-template-columns: 1fr 1.1fr 1.3fr; gap: 6mm; font-size: 9pt; line-height: 1.5; }
+      .pg .box h4 { margin: 0 0 1mm; font-size: 9.5pt; } .pg .box .pre { white-space: pre-wrap; } .pg .box table { border-collapse: collapse; width: 100%; margin-top: 2mm; } .pg .box th, .pg .box td { border: 1px solid #000; padding: 1px 4px; height: 5.2mm; text-align: left; }
+      .pg .sg { margin-top: 7mm; }
+      .pg .p2 { flex: 1; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.5fr); gap: 8mm; align-items: start; }
+      .pg .p2 table { width: 100%; border-collapse: collapse; } .pg .p2 th, .pg .p2 td { border: 1px solid #000; padding: 2px 5px; font-size: 9pt; text-align: left; }
+      .pg .p2 h3 { margin: 0 0 2mm; font-size: 10.5pt; color: #000; } .pg .fl td { text-align: center; padding: 4mm 3mm; } .pg .fl th { text-align: center; padding: 4mm 3mm; } .pg .fl td:last-child, .pg .fl th:last-child { width: 24mm; }
       .pg .ft { display: flex; justify-content: space-between; font-size: 9.5pt; border-top: 1px solid #000; padding-top: 3px; margin-top: 4px; }
     }
 
@@ -73,10 +74,20 @@
         <div class="field"><label>Sample replicates</label><select id="rep"><option value="1">Singlicate</option><option value="2">Duplicate</option><option value="3">Triplicate</option></select></div>
         <div class="field"><label>Controls on every plate</label><select id="every"><option value="1">Yes — repeat on each plate</option><option value="0">First plate only</option></select></div>
       </div>
-      <h3>Procedure table (printed beside the plate)</h3>
+      <h3>Page 1 notes (vary kit to kit)</h3>
+      <div class="row">
+        <div class="field"><label>Calculation</label><textarea class="dat" id="tCalc" style="min-height:70px"></textarea></div>
+        <div class="field"><label>Interpretation</label><textarea class="dat" id="tInt" style="min-height:70px"></textarea></div>
+        <div class="field"><label>Validity / QC lines</label><textarea class="dat" id="tVal" style="min-height:70px"></textarea></div>
+      </div>
+      <div class="row"><div class="field"><label>Wash / Time rows to print</label><input id="wn" type="number" min="0" max="10" /></div></div>
+      <h3>Page 2 — procedure flow chart</h3>
+      <div class="field"><label>Flow chart title</label><input id="fTitle" type="text" /></div>
       <div id="procs"></div>
       <div class="action-row"><button type="button" class="secondary" id="prAdd">+ Add step</button></div>
-      <div class="row"><div class="field"><label>Wash rows to print</label><input id="wn" type="number" min="0" max="10" /></div><div class="field"><label>Wash cycles per wash</label><input id="wc" type="number" min="1" /></div></div>
+      <h3>Wash buffer preparation (compact table)</h3>
+      <div class="row"><div class="field"><label>1× wash buffer per well (mL)</label><input id="wbW" type="number" step="any" /></div><div class="field"><label>Concentrate (e.g. 10 for 10×)</label><input id="wbF" type="number" step="any" /></div><div class="field"><label>Wells to list (comma separated)</label><input id="wbL" type="text" /></div></div>
+      <div class="field"><label>Equipment ID lines</label><textarea class="dat" id="tEq" style="min-height:70px"></textarea></div>
       <h2>2. Samples</h2>
       <div class="row">
         <div class="field"><label>Number of samples (auto-number)</label><input id="ns" type="number" min="0" value="40" /></div>
@@ -104,14 +115,14 @@
     const { $, esc } = VC, KEY = 'viro_elisa_layout', ROWS = 'ABCDEFGH';
     const uid = () => 'k' + Math.random().toString(36).slice(2, 8);
     const TYPES = [['blank', 'Blank'], ['NC', 'Negative control'], ['PC', 'Positive control'], ['CAL', 'Calibrator / standard']];
-    const PR = () => ({ proc: [{ s: 'Add diluent / samples / controls', v: '100 µL', t: '' }, { s: 'Incubate', v: '', t: '60 min, 37 °C' }, { s: 'Wash', v: '', t: '' }, { s: 'Add conjugate', v: '100 µL', t: '' }, { s: 'Incubate', v: '', t: '30 min, 37 °C' }, { s: 'Wash', v: '', t: '' }, { s: 'Add substrate (TMB)', v: '100 µL', t: '15 min, dark' }, { s: 'Add stop solution', v: '100 µL', t: '' }, { s: 'Read OD', v: '', t: '450 nm' }], wash: 3, cyc: 5 });
+    const PR = () => ({ v2: 1, ftitle: 'Flow Chart (all volumes = 100 µl unless specified)', proc: ['Remove required number of coated strips', 'Add diluted samples, calibrators and controls. Incubate at RT for 30 min.', 'Wash 3 times', 'Add enzyme conjugate, incubate at RT for 30 min.', 'Wash 3 times', 'Add chromogen / substrate, incubate at RT for 15 min', 'Add stop solution after 15 min', 'Read at 450 nm & 620 nm using spectrophotometer and record results'], calc: 'Ratio = OD sample / OD calibrator', interp: 'Ratio < 0.8: Negative\nRatio ≥ 0.8 to < 1.1: Borderline\nRatio ≥ 1.1: Positive', valid: 'For validity of the assay, refer to the quality control certificate\nPositive Control: Valid/Invalid\nNegative Control: Valid/Invalid\nCalibrator Control: Valid/Invalid\nQuality Control: Valid/Invalid', wash: 2, wb: { w: 10, f: 10, l: '16, 32, 48, 64, 80, 96' }, eq: 'Biosafety Cabinet: MAHE/MIV/EQP -\nWasher: MAHE/MIV/EQP -\nSpectrophotometer: MAHE/MIV/EQP -' });
     const starter = () => ({ id: uid(), name: 'New kit', ctl: [{ l: 'Blank', t: 'blank', n: 1 }, { l: 'NC', t: 'NC', n: 3 }, { l: 'PC', t: 'PC', n: 2 }], dir: 'col', gap: '0', rep: '1', every: '1', ...PR() });
     const calKit = () => ({ id: uid(), name: 'Quantitative kit (calibrators in duplicate)', ctl: [{ l: 'Blank', t: 'blank', n: 1 }, { l: 'CAL1', t: 'CAL', n: 2 }, { l: 'CAL2', t: 'CAL', n: 2 }, { l: 'CAL3', t: 'CAL', n: 2 }, { l: 'CAL4', t: 'CAL', n: 2 }, { l: 'NC', t: 'NC', n: 1 }, { l: 'PC', t: 'PC', n: 1 }], dir: 'col', gap: '0', rep: '1', every: '1', ...PR() });
     const mkDef = () => { const a = starter(); a.name = 'Generic ELISA (Blank, NC×3, PC×2)'; return { profiles: [a, calKit()], cur: a.id, savedAt: 0 }; };
     let D = VC.store.get(KEY, null); if (!D || !D.profiles || !D.profiles.length) D = mkDef();
     let IN = VC.store.get(KEY + '_in', { ns: 40, pre: 'S', st: 1, paste: '' });
     const DET = Object.assign({ lab: 'MANIPAL INSTITUTE OF VIROLOGY', date: '', tid: '' }, VC.store.get('viro_sheet_det', {}));
-    D.profiles.forEach(p => { if (!p.proc) Object.assign(p, PR()); });
+    D.profiles.forEach(p => { if (!p.v2) Object.assign(p, PR()); });
     const P = () => D.profiles.find(p => p.id === D.cur) || D.profiles[0];
     /* ---- sync ---- */
     let push = null, timer = null;
@@ -157,29 +168,36 @@
       return h + '</div>';
     }
     const LEG = '<div class="lg"><span><i style="background:#e5e7eb"></i>Blank</span><span><i style="background:#bfdbfe"></i>Negative control</span><span><i style="background:#fecaca"></i>Positive control</span><span><i style="background:#fed7aa"></i>Calibrator</span><span><i style="background:#fff"></i>Sample</span></div>';
-    function side(p) {
-      const pr = p.proc.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.s)}</td><td>${esc(r.v)}</td><td>${esc(r.t)}</td><td></td><td></td></tr>`).join('');
-      const w = Array.from({ length: Math.max(0, +p.wash || 0) }, (_, i) => `<tr><td>${i + 1}</td><td>${p.cyc || ''}</td><td></td><td></td><td></td></tr>`).join('');
-      return `<div class="side"><h3>Procedure</h3><table><tr><th>#</th><th>Step</th><th>Vol.</th><th>Time / temp</th><th>Start</th><th>End</th></tr>${pr}</table><h3>Washes</h3><table><tr><th>Wash</th><th>Cycles</th><th>Start time</th><th>End time</th><th>Initials</th></tr>${w}</table></div>`;
+    const nl = t => esc(t).replace(/\n/g, '<br>');
+    function footer(i, n) { const d = DET.date ? new Date(DET.date).toLocaleDateString('en-GB') : ''; return `<div class="ft"><span>Date: ${esc(d)}</span><span>Test ID: ${esc(DET.tid)}</span><span>Plate ${i + 1} / ${n}</span></div>`; }
+    function page2(p, i, n) {
+      const wl = String(p.wb.l).split(/[,\s]+/).map(Number).filter(x => x > 0), tot = x => x * (+p.wb.w || 0), bf = x => tot(x) / (+p.wb.f || 1), g = x => +(+x).toFixed(1);
+      const wt = `<table><tr><th>Wells</th><th>${g(p.wb.f)}× buffer (mL)</th><th>Distilled water (mL)</th><th>Total (mL)</th></tr>${wl.map(x => `<tr><td>${x}</td><td>${g(bf(x))}</td><td>${g(tot(x) - bf(x))}</td><td>${g(tot(x))}</td></tr>`).join('')}</table>`;
+      const fl = `<table class="fl"><tr><th>${esc(p.ftitle)}</th><th>Signature &amp; Time</th></tr>${p.proc.map(r => `<tr><td>${esc(r)}</td><td></td></tr>`).join('')}</table>`;
+      return `<div class="pg"><h1>${esc(DET.lab)}</h1><h2>${esc(p.name)} — procedure${n > 1 ? ` (Plate ${i + 1} of ${n})` : ''}</h2><div class="p2"><div><h3>Wash buffer preparation</h3>${wt}<h3 style="margin-top:8mm">Equipment ID</h3><div style="line-height:1.9">${nl(p.eq)}</div></div><div>${fl}</div></div>${footer(i, n)}</div>`;
+    }
+    function page1(p, pt, i, n) {
+      const wr = Array.from({ length: Math.max(0, +p.wash || 0) }, (_, k) => `<tr><td>${k + 1}.</td><td></td></tr>`).join('');
+      return `<div class="pg"><h1>${esc(DET.lab)}</h1><h2>${esc(p.name)} — ELISA worksheet${n > 1 ? ` (Plate ${i + 1} of ${n})` : ''}</h2>${plateHtml(pt.grid)}<div class="box"><div>Lot #:<br>Expiry:<table><tr><th>Wash</th><th>Time</th></tr>${wr}</table></div><div><h4>Calculation</h4>${nl(p.calc)}<h4 style="margin-top:3mm">Interpretation:</h4>${nl(p.interp)}</div><div>${nl(p.valid)}<div class="sg">Test done by:<br>Test verified by:</div></div></div>${footer(i, n)}</div>`;
     }
     function draw() {
       const L = layout(), n = L.plates.length;
       $('sum').textContent = `${L.S.length} sample${L.S.length === 1 ? '' : 's'} × ${L.p.rep} replicate(s) + ${L.cw.length} control wells → ${n} plate${n === 1 ? '' : 's'}.` + (L.cw.length > 96 ? ' Controls exceed one plate!' : '');
       $('plates').innerHTML = L.plates.map((pt, i) => `<h3>Plate ${i + 1} of ${n} <span class="hint">(${pt.n} wells used)</span></h3>${plateHtml(pt.grid)}`).join('') + LEG;
       const d = DET.date ? new Date(DET.date).toLocaleDateString('en-GB') : '';
-      $('sheet').innerHTML = L.plates.map((pt, i) => `<div class="pg"><h1>${esc(DET.lab)}</h1><h2>${esc(L.p.name)} — ELISA plate layout${n > 1 ? ` (Plate ${i + 1} of ${n})` : ''}</h2><div class="mn"><div>${plateHtml(pt.grid)}${LEG}</div>${side(L.p)}</div><div class="ft"><span>Date: ${esc(d)}</span><span>Test ID: ${esc(DET.tid)}</span><span>Plate ${i + 1} / ${n}</span></div></div>`).join('');
+      $('sheet').innerHTML = L.plates.map((pt, i) => page1(L.p, pt, i, n) + page2(L.p, i, n)).join('');
     }
     /* ---- UI ---- */
     function fill() {
       const p = P();
       $('pSel').innerHTML = D.profiles.map(x => `<option value="${x.id}" ${x.id === p.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
       $('pName').value = p.name; ['dir', 'gap', 'rep', 'every'].forEach(k => $(k).value = p[k]);
-      $('wn').value = p.wash; $('wc').value = p.cyc; procs(); ctls(); draw();
+      $('wn').value = p.wash; $('tCalc').value = p.calc; $('tInt').value = p.interp; $('tVal').value = p.valid; $('fTitle').value = p.ftitle; $('wbW').value = p.wb.w; $('wbF').value = p.wb.f; $('wbL').value = p.wb.l; $('tEq').value = p.eq; procs(); ctls(); draw();
     }
     function procs() {
       const p = P();
-      $('procs').innerHTML = p.proc.map((r, i) => `<div class="ctl" style="grid-template-columns:1.6fr .8fr 1fr auto"><div class="field"><label>Step</label><input data-p="${i}.s" value="${esc(r.s)}" /></div><div class="field"><label>Volume</label><input data-p="${i}.v" value="${esc(r.v)}" /></div><div class="field"><label>Time / temp</label><input data-p="${i}.t" value="${esc(r.t)}" /></div><div style="display:flex;gap:4px"><button type="button" class="secondary" data-pm="${i}.-1">↑</button><button type="button" class="secondary" data-pm="${i}.1">↓</button><button type="button" class="secondary" data-pr="${i}">✕</button></div></div>`).join('');
-      $('procs').querySelectorAll('[data-p]').forEach(e => e.addEventListener('input', () => { const [i, k] = e.dataset.p.split('.'); p.proc[i][k] = e.value; save(); draw(); }));
+      $('procs').innerHTML = p.proc.map((r, i) => `<div class="ctl" style="grid-template-columns:1fr auto"><div class="field"><label>Step ${i + 1}</label><input data-p="${i}" value="${esc(r)}" /></div><div style="display:flex;gap:4px"><button type="button" class="secondary" data-pm="${i}.-1">↑</button><button type="button" class="secondary" data-pm="${i}.1">↓</button><button type="button" class="secondary" data-pr="${i}">✕</button></div></div>`).join('');
+      $('procs').querySelectorAll('[data-p]').forEach(e => e.addEventListener('input', () => { p.proc[+e.dataset.p] = e.value; save(); draw(); }));
       $('procs').querySelectorAll('[data-pr]').forEach(e => e.addEventListener('click', () => { p.proc.splice(+e.dataset.pr, 1); save(); procs(); draw(); }));
       $('procs').querySelectorAll('[data-pm]').forEach(e => e.addEventListener('click', () => { const [i, d] = e.dataset.pm.split('.').map(Number), j = i + d; if (j < 0 || j >= p.proc.length) return;[p.proc[i], p.proc[j]] = [p.proc[j], p.proc[i]]; save(); procs(); draw(); }));
     }
@@ -196,8 +214,8 @@
     $('pNew').addEventListener('click', () => { const p = starter(); D.profiles.push(p); D.cur = p.id; save(); fill(); $('pName').select(); });
     $('pDup').addEventListener('click', () => { const p = JSON.parse(JSON.stringify(P())); p.id = uid(); p.name += ' (copy)'; D.profiles.push(p); D.cur = p.id; save(); fill(); });
     $('pDel').addEventListener('click', () => { if (D.profiles.length < 2) { alert('Keep at least one kit layout.'); return; } if (!confirm('Delete "' + P().name + '"?')) return; D.profiles = D.profiles.filter(x => x.id !== D.cur); D.cur = D.profiles[0].id; save(); fill(); });
-    $('prAdd').addEventListener('click', () => { P().proc.push({ s: '', v: '', t: '' }); save(); procs(); draw(); });
-    $('wn').addEventListener('input', () => { P().wash = +$('wn').value || 0; save(); draw(); }); $('wc').addEventListener('input', () => { P().cyc = +$('wc').value || 0; save(); draw(); });
+    $('prAdd').addEventListener('click', () => { P().proc.push(''); save(); procs(); draw(); });
+    [['wn', p => P().wash = +$('wn').value || 0], ['tCalc', () => P().calc = $('tCalc').value], ['tInt', () => P().interp = $('tInt').value], ['tVal', () => P().valid = $('tVal').value], ['fTitle', () => P().ftitle = $('fTitle').value], ['wbW', () => P().wb.w = +$('wbW').value || 0], ['wbF', () => P().wb.f = +$('wbF').value || 1], ['wbL', () => P().wb.l = $('wbL').value], ['tEq', () => P().eq = $('tEq').value]].forEach(([id, fn]) => $(id).addEventListener('input', () => { fn(); save(); draw(); }));
     $('cAdd').addEventListener('click', () => { P().ctl.push({ l: 'NC', t: 'NC', n: 1 }); save(); ctls(); draw(); });
     [['ns', 'ns'], ['pre', 'pre'], ['st', 'st'], ['paste', 'paste']].forEach(([id, k]) => { $(id).value = IN[k]; $(id).addEventListener('input', () => { IN[k] = $(id).value; VC.store.set(KEY + '_in', IN); draw(); }); });
     [['dLab', 'lab'], ['dDate', 'date'], ['dTid', 'tid']].forEach(([id, k]) => { $(id).value = DET[k]; $(id).addEventListener('input', () => { DET[k] = $(id).value; VC.store.set('viro_sheet_det', DET); draw(); }); });
