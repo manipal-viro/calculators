@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Levey-Jennings QC Chart — Viro Calculator</title>
+  <link rel="manifest" href="../manifest.json" />
+  <link rel="icon" href="../icons/favicon-48.png" type="image/png" sizes="48x48" />
+  <link rel="icon" href="../icons/icon-192.png" type="image/png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="ViroCalc" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#0f4c81" />
+  <link rel="stylesheet" href="../css/main.css" />
+  <link rel="stylesheet" href="../css/shell.css" />
+  <script src="../js/shell.js" defer></script>
+  <style>
+
+    .ljt { border-collapse: collapse; width: 100%; min-width: 300px; } .ljt th, .ljt td { border: 1px solid #94a3b8; padding: 2px 4px; font-size: .85rem; }
+    .ljt input { width: 100%; border: 0; background: transparent; padding: 3px 4px; font-size: .85rem; min-width: 0; box-shadow: none; } .ljt th { background: #eef2f7; }
+    .ljt tr.w td:nth-child(2) { background: #ffedd5; } .ljt tr.r td:nth-child(2) { background: #fecaca; }
+    .twrap { overflow-x: auto; } .lay { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    @media (min-width: 1000px) { .lay { grid-template-columns: minmax(0, 340px) minmax(0, 1fr); } }
+    .lim { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0; } .lim div { border: 1px solid #cbd5e1; border-radius: 8px; padding: 4px 6px; text-align: center; font-size: .78rem; } .lim b { display: block; font-size: .95rem; }
+    .chartbox svg { width: 100%; height: auto; background: #fff; border: 1px solid #d6dde8; border-radius: 8px; }
+    .al { padding: 8px 12px; border-radius: 10px; margin: 6px 0; font-size: .88rem; } .al.w { background: #ffedd5; border: 1px solid #fb923c; } .al.r { background: #fee2e2; border: 1px solid #ef4444; } .al.g { background: #dcfce7; border: 1px solid #22c55e; }
+    #sheet { display: none; }
+    @media print {
+      @page { size: A4 landscape; margin: 8mm; } .container > *:not(#sheet) { display: none !important; }
+      #sheet { display: block !important; color: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      #sheet h1 { text-align: center; font-size: 14pt; margin: 0 0 3mm; } .hd { display: flex; gap: 8mm; font-size: 9pt; margin-bottom: 3mm; } .hd span { border: 1px solid #000; padding: 1px 6px; font-weight: 700; } .hd b { margin-right: 4px; }
+      .pm { display: grid; grid-template-columns: 62mm 20mm minmax(0, 1fr); gap: 4mm; align-items: start; }
+      .pt { border-collapse: collapse; width: 100%; table-layout: fixed; } .pt th, .pt td { border: 1px solid #000; height: 4.55mm; padding: 0 2px; font-size: 7.5pt; text-align: center; overflow: hidden; white-space: nowrap; } .pt th { background: #dbe7f5; }
+      .pt tr.w td:nth-child(2) { background: #fed7aa !important; } .pt tr.r td:nth-child(2) { background: #fca5a5 !important; }
+      .pl2 { border-collapse: collapse; width: 100%; } .pl2 td, .pl2 th { border: 1px solid #000; font-size: 7.5pt; text-align: center; padding: 1px 0; } .pl2 th { background: #dbe7f5; }
+      #sheet svg { width: 100%; height: auto; max-height: 150mm; } .pal { margin-top: 3mm; font-size: 8.5pt; } .pal div { padding: 2px 6px; margin: 1px 0; border-radius: 3px; } .pal .w { background: #fed7aa !important; } .pal .r { background: #fca5a5 !important; } .pal .g { background: #bbf7d0 !important; }
+      .pgx { height: 192mm; break-after: page; overflow: hidden; } .pgx:last-child { break-after: auto; } .pg2 h2 { font-size: 11pt; margin: 6mm 0 2mm; text-align: left; } .pg2 .pal { font-size: 10pt; } .rt { border-collapse: collapse; width: 100%; } .rt th, .rt td { border: 1px solid #000; padding: 3mm 3mm; font-size: 9.5pt; text-align: left; vertical-align: top; } .rt th { background: #dbe7f5; } .rt tr.hitw td { background: #fed7aa !important; } .rt tr.hit td { background: #fecaca !important; } .hint2 { font-size: 8.5pt; margin-top: 2mm; }
+      .sg { display: flex; justify-content: space-between; margin-top: 4mm; font-size: 9pt; } .sg span { border-top: 1px solid #000; padding-top: 2px; min-width: 60mm; }
+    }
+
+    @media print { .no-print-x { display: none !important; } }
+  </style>
+  <script src="../js/common.js" defer></script>
+</head>
+<body data-theme="titer">
+  <div class="container mid">
+    <a href="../index.html" class="back-link">← Back to Viro Calculator</a>
+    <div class="page-head">
+      <img src="../icons/icon-192.png" alt="" />
+      <div class="titles"><h1>Viro Calculator</h1><span class="page-chip">Levey-Jennings (LJ) QC Chart</span></div>
+    </div>
+
+    <div class="no-print-x">
+      <div class="row">
+        <div class="field"><label>Test / assay</label><input id="hTest" type="text" placeholder="Anti-Measles IgM ELISA – E ratio" /></div>
+        <div class="field"><label>Control name</label><input id="hCtl" type="text" placeholder="QC / Positive control" /></div>
+        <div class="field"><label>Month / period</label><input id="hMonth" type="text" placeholder="July to Dec" /></div>
+        <div class="field"><label>Year</label><input id="hYear" type="text" placeholder="2026" /></div>
+        <div class="field"><label>Value name (y-axis)</label><input id="hUnit" type="text" placeholder="E ratio of QC" /></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Mean and SD from</label><select id="mode"><option value="data">The values entered below (calculate)</option><option value="man">Fixed values (from kit insert / established)</option></select></div>
+        <div class="field man"><label>Mean</label><input id="mMean" type="number" step="any" /></div>
+        <div class="field man"><label>SD</label><input id="mSd" type="number" step="any" /></div>
+      </div>
+      <div class="action-row"><button type="button" class="secondary" id="ex">Load example</button><button type="button" class="secondary" id="clr">Clear values</button><button type="button" id="prt">Print (A4 landscape, colour)</button></div>
+      <div id="alerts"></div>
+      <div class="lay"><div><div class="twrap"><table class="ljt" id="tbl"></table></div></div><div><div class="lim" id="lim"></div><div class="chartbox" id="chart"></div>
+      <p class="hint">Point colour: black = in control, orange = warning (beyond ±2 SD), red = rule violated (Westgard 1-3s, 2-2s, R-4s, 4-1s, 10-x). Rules are applied with the mean and SD shown. Values must be entered in order; blank rows are ignored.</p></div></div>
+    </div>
+    <div id="sheet"></div>
+
+    <div class="version-tag">Viro Calculator • v5.9</div>
+  </div>
+  <script>
+  window.addEventListener('DOMContentLoaded', () => {
+
+    const { $, esc } = VC, KEY = 'viro_lj', N = 30;
+    const f = (x, d = 3) => isFinite(x) ? (+x).toFixed(d) : '';
+    const blank = () => ({ v: '', d: '', r: '', a: '' });
+    let S = VC.store.get(KEY, null); if (!S || !S.rows) S = { test: '', ctl: '', month: '', year: String(new Date().getFullYear()), unit: 'E ratio of QC', mode: 'data', mean: '', sd: '', rows: Array.from({ length: N }, blank) };
+    while (S.rows.length < N) S.rows.push(blank());
+    const save = () => VC.store.set(KEY, S);
+    const COL = { p3: '#65a30d', p2: '#7c3aed', p1: '#0891b2', m: '#dc2626', m1: '#ea580c', m2: '#2563eb', m3: '#e879a0' };
+    function stats() {
+      const vals = S.rows.map(r => parseFloat(r.v)).filter(isFinite);
+      let mean, sd;
+      if (S.mode === 'man') { mean = parseFloat(S.mean); sd = parseFloat(S.sd); }
+      else if (vals.length > 1) { mean = vals.reduce((a, b) => a + b, 0) / vals.length; sd = Math.sqrt(vals.reduce((a, b) => a + (b - mean) ** 2, 0) / (vals.length - 1)); }
+      return { mean, sd, ok: isFinite(mean) && isFinite(sd) && sd > 0, n: vals.length };
+    }
+    function evalRules(st) {                                  // returns per-row status 0 ok /1 warn /2 reject + alerts
+      const pts = S.rows.map((r, i) => ({ i, v: parseFloat(r.v) })).filter(p => isFinite(p.v)), stat = {}, al = [];
+      if (!st.ok) return { stat, al, pts };
+      pts.forEach(p => p.z = (p.v - st.mean) / st.sd);
+      const mark = (ps, lvl, msg) => { ps.forEach(p => stat[p.i] = Math.max(stat[p.i] || 0, lvl)); al.push({ lvl, msg, rule: msg.split(':')[0].split(' ')[0] }); };
+      pts.forEach(p => { if (Math.abs(p.z) > 3) mark([p], 2, `1-3s: point ${p.i + 1} is beyond ±3 SD — REJECT run`); else if (Math.abs(p.z) > 2) mark([p], 1, `1-2s warning: point ${p.i + 1} is beyond ±2 SD`); });
+      for (let k = 1; k < pts.length; k++) { const a = pts[k - 1], b = pts[k]; if ((a.z > 2 && b.z > 2) || (a.z < -2 && b.z < -2)) mark([a, b], 2, `2-2s: points ${a.i + 1} and ${b.i + 1} both beyond 2 SD on the same side — REJECT`); if ((a.z > 2 && b.z < -2) || (a.z < -2 && b.z > 2)) mark([a, b], 2, `R-4s: points ${a.i + 1} and ${b.i + 1} span more than 4 SD — REJECT (random error)`); }
+      const run = (len, thr, name, lvl, msg) => { for (let k = 0; k + len <= pts.length; k++) { const w = pts.slice(k, k + len); if (w.every(p => p.z > thr) || w.every(p => p.z < -thr)) { mark(w, lvl, `${name}: points ${w[0].i + 1}–${w[len - 1].i + 1} ${msg}`); k += len - 1; } } };
+      run(4, 1, '4-1s', 2, 'are all beyond 1 SD on the same side — REJECT (systematic error)'); run(10, 0, '10-x', 2, 'are all on the same side of the mean — REJECT (systematic shift)');
+      return { stat, al, pts };
+    }
+    function chart(W, H, st, ev) {
+      const L = 46, R = 44, T = 12, B = 30, pts = ev.pts, ys = pts.map(p => p.v);
+      let lo = Math.min(...(ys.length ? ys : [0]), st.ok ? st.mean - 3 * st.sd : 0), hi = Math.max(...(ys.length ? ys : [1]), st.ok ? st.mean + 3 * st.sd : 1); const pad = (hi - lo) * .06 || 1; lo -= pad; hi += pad;
+      const sx = x => L + x / 31 * (W - L - R), sy = y => H - B - (y - lo) / (hi - lo) * (H - T - B);
+      const span = hi - lo, st0 = span / 6, mag = 10 ** Math.floor(Math.log10(st0)), step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= st0);
+      let s = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" font-size="${W > 700 ? 11 : 10}">`;
+      for (let x = 0; x <= 31; x++) s += `<line x1="${sx(x)}" x2="${sx(x)}" y1="${T}" y2="${H - B}" stroke="#dbe4f0" stroke-width=".6"/><text x="${sx(x)}" y="${H - B + 13}" text-anchor="middle" fill="#222">${x}</text>`;
+      for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) s += `<line x1="${L}" x2="${W - R}" y1="${sy(v)}" y2="${sy(v)}" stroke="#eef2f7"/><text x="${L - 4}" y="${sy(v) + 3}" text-anchor="end" fill="#222">${f(v, step < 0.1 ? 3 : step < 1 ? 2 : 1)}</text>`;
+      s += `<rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="none" stroke="#94a3b8"/>`;
+      if (st.ok) {
+        [[3, 'p3', '+3SD'], [2, 'p2', '+2SD'], [1, 'p1', '+1SD'], [0, 'm', 'Mean'], [-1, 'm1', '−1SD'], [-2, 'm2', '−2SD'], [-3, 'm3', '−3SD']].forEach(([k, c, n]) => { const y = sy(st.mean + k * st.sd); s += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="${COL[c]}" stroke-width="${k === 0 ? 2 : 1.6}"/><text x="${W - R + 4}" y="${y + 3}" fill="${COL[c]}" font-weight="700">${n}</text>`; });
+        s += `<rect x="${L}" y="${sy(st.mean + 3 * st.sd)}" width="${W - L - R}" height="${sy(st.mean + 2 * st.sd) - sy(st.mean + 3 * st.sd)}" fill="#ef4444" opacity=".07"/><rect x="${L}" y="${sy(st.mean - 2 * st.sd)}" width="${W - L - R}" height="${sy(st.mean - 3 * st.sd) - sy(st.mean - 2 * st.sd)}" fill="#ef4444" opacity=".07"/>`;
+      }
+      if (pts.length > 1) s += `<polyline fill="none" stroke="#2563eb" stroke-width="1.5" points="${pts.map(p => `${sx(p.i + 1)},${sy(p.v)}`).join(' ')}"/>`;
+      pts.forEach(p => { const lv = ev.stat[p.i] || 0, c = lv === 2 ? '#dc2626' : lv === 1 ? '#f97316' : '#000'; s += `<circle cx="${sx(p.i + 1)}" cy="${sy(p.v)}" r="${lv ? 5.5 : 3.8}" fill="${c}" stroke="${lv ? '#fff' : 'none'}" stroke-width="1.2"/>`; });
+      return s + '</svg>';
+    }
+    const fmtD = d => d ? d.split('-').reverse().join('-') : '';
+    function render(redrawTable) {
+      const st = stats(), ev = evalRules(st);
+      document.querySelectorAll('.man').forEach(e => e.style.display = S.mode === 'man' ? '' : 'none');
+      $('lim').innerHTML = st.ok ? [['Mean', st.mean], ['SD', st.sd], ['CV %', st.sd / st.mean * 100], ['n', st.n]].map(([a, b]) => `<div>${a}<b>${a === 'n' ? b : f(b, a === 'CV %' ? 1 : 3)}</b></div>`).join('') + [[3, '+3SD'], [2, '+2SD'], [1, '+1SD'], [-1, '−1SD'], [-2, '−2SD'], [-3, '−3SD']].map(([k, n]) => `<div style="border-color:${COL[{ 3: 'p3', 2: 'p2', 1: 'p1', '-1': 'm1', '-2': 'm2', '-3': 'm3' }[k]]}">${n}<b>${f(st.mean + k * st.sd)}</b></div>`).join('') : '<div style="grid-column:1/-1">Enter at least 2 values (or a fixed mean and SD) to draw the limits.</div>';
+      $('chart').innerHTML = chart(760, 440, st, ev);
+      const worst = Math.max(0, ...Object.values(ev.stat));
+      $('alerts').innerHTML = !st.ok ? '' : ev.al.length ? ev.al.map(a => `<div class="al ${a.lvl === 2 ? 'r' : 'w'}">${a.lvl === 2 ? '⛔' : '⚠️'} ${esc(a.msg)}</div>`).join('') : '<div class="al g">✅ All values are within control limits — no Westgard rule triggered.</div>';
+      if (redrawTable) tbl();
+      document.querySelectorAll('#tbl tr[data-i]').forEach(tr => { const l = ev.stat[+tr.dataset.i] || 0; tr.className = l === 2 ? 'r' : l === 1 ? 'w' : ''; });
+      sheet(st, ev);
+    }
+    function tbl() {
+      $('tbl').innerHTML = '<tr><th>SL</th><th>' + esc(S.unit || 'Value') + '</th><th>Date</th></tr>' + S.rows.map((r, i) => `<tr data-i="${i}"><td style="text-align:center;width:34px"><b>${i + 1}</b></td><td><input data-k="v" type="number" step="any" inputmode="decimal" value="${esc(r.v)}" /></td><td><input data-k="d" type="date" value="${esc(r.d)}" style="min-width:118px" /></td></tr>`).join('');
+      $('tbl').querySelectorAll('input').forEach(e => e.addEventListener('input', () => { S.rows[+e.closest('tr').dataset.i][e.dataset.k] = e.value; save(); render(false); }));
+    }
+    function sheet(st, ev) {
+      const al = !st.ok ? '' : ev.al.length ? ev.al.map(a => `<div class="${a.lvl === 2 ? 'r' : 'w'}">${a.lvl === 2 ? 'REJECT' : 'WARNING'}: ${esc(a.msg.replace(/ — REJECT.*$/, '').replace(/^1-2s warning: /, ''))}</div>`).join('') : '<div class="g">All values within control limits — no rule triggered.</div>';
+      const lim = st.ok ? [['SD', st.sd], ['Mean', st.mean], ['(+) 3SD', st.mean + 3 * st.sd], ['(+) 2SD', st.mean + 2 * st.sd], ['(+) 1SD', st.mean + st.sd], ['(−) 1SD', st.mean - st.sd], ['(−) 2SD', st.mean - 2 * st.sd], ['(−) 3SD', st.mean - 3 * st.sd]] : [];
+      const hit = new Set(ev.al.map(a => a.rule)), RU = [['1-2s', '1<sub>2s</sub>', 'One control observation exceeds mean ± 2s.', 'Warning (inspect further; do not reject alone)', 'Early warning for random or systematic error'], ['1-3s', '1<sub>3s</sub>', 'One control observation exceeds mean ± 3s.', 'Reject run', 'Random error (or large systematic shift)'], ['2-2s', '2<sub>2s</sub>', 'Two consecutive control observations exceed the same mean + 2s or mean − 2s limit (within one run across levels, or across two consecutive runs).', 'Reject run', 'Systematic error'], ['R-4s', 'R<sub>4s</sub>', 'One control in a run exceeds +2s and another exceeds −2s (total range exceeds 4s).', 'Reject run', 'Random error'], ['4-1s', '4<sub>1s</sub>', 'Four consecutive control observations exceed the same mean + 1s or mean − 1s limit.', 'Reject run', 'Systematic error (bias / drift)'], ['10-x', '10<sub>x</sub>', 'Ten consecutive control observations fall on the same side of the mean.', 'Reject run', 'Systematic error (persistent shift)']];
+      const head = `<h1>Manipal Institute of Virology – Quality Control (LJ) Chart</h1><div class="hd"><span><b>Period</b>${esc(S.month)}</span><span><b>Year</b>${esc(S.year)}</span><span><b>Test</b>${esc(S.test)}${S.ctl ? ' · ' + esc(S.ctl) : ''}</span></div>`;
+      $('sheet').innerHTML = `<div class="pgx">${head}<div class="pm"><table class="pt"><colgroup><col style="width:10mm"><col style="width:24mm"><col style="width:26mm"></colgroup><tr><th>SL</th><th>${esc(S.unit || 'Value')}</th><th>Date</th></tr>${S.rows.map((r, i) => { const l = ev.stat[i] || 0; return `<tr class="${l === 2 ? 'r' : l === 1 ? 'w' : ''}"><td><b>${i + 1}</b></td><td>${r.v !== '' ? esc(r.v) : ''}</td><td>${esc(fmtD(r.d))}</td></tr>`; }).join('')}</table>` +
+        `<table class="pl2">${lim.map(([a, b]) => `<tr><th>${a}</th></tr><tr><td><b>${f(b)}</b></td></tr>`).join('')}</table><div>${chart(900, 560, st, ev)}</div></div><div class="sg"><span>Done by</span><span>Verified by</span><span>Date</span></div></div>` +
+        `<div class="pgx pg2">${head}<h2>Warnings and rejections for this chart</h2><div class="pal">${al}</div><h2>Westgard rules</h2><table class="rt"><tr><th>Rule</th><th>Definition</th><th>Action</th><th>Primary error detected</th></tr>${RU.map(r => `<tr class="${hit.has(r[0]) ? (r[0] === '1-2s' ? 'hitw' : 'hit') : ''}"><td><b>${r[1]}</b></td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td></tr>`).join('')}</table><p class="hint2">Highlighted rows were triggered by the values on this chart.</p></div>`;
+    }
+    [['hTest', 'test'], ['hCtl', 'ctl'], ['hMonth', 'month'], ['hYear', 'year'], ['hUnit', 'unit'], ['mode', 'mode'], ['mMean', 'mean'], ['mSd', 'sd']].forEach(([id, k]) => { $(id).value = S[k]; $(id).addEventListener('input', () => { S[k] = $(id).value; save(); render(k === 'unit'); }); });
+    $('ex').addEventListener('click', () => { const v = [2.058, 1.599, 1.759, 1.590, 1.875, 2.175, 1.908, 1.810, 1.628, 1.376], d = ['2026-09-26', '2026-10-05', '2026-10-09', '2026-10-18', '2026-10-28', '2026-11-06', '2026-11-09', '2026-11-13', '2026-11-17', '2026-12-02']; S.rows = Array.from({ length: N }, (_, i) => i < 10 ? { v: String(v[i]), d: d[i], r: '', a: '' } : blank()); S.test = S.test || 'Anti-Measles IgM ELISA'; S.month = S.month || 'Jul – Dec'; S.mode = 'data'; $('hTest').value = S.test; $('hMonth').value = S.month; $('mode').value = 'data'; save(); render(true); });
+    $('clr').addEventListener('click', () => { if (!confirm('Clear all entered values?')) return; S.rows = Array.from({ length: N }, blank); save(); render(true); });
+    $('prt').addEventListener('click', () => window.print());
+    tbl(); render(false);
+
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js');
+  });
+  </script>
+</body>
+</html>
