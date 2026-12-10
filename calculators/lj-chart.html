@@ -41,15 +41,14 @@
       #sheet { display: flex !important; flex-direction: column; height: 193mm; overflow: hidden; color: #000; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       .ph { text-align: center; border: 1.2px solid #000; padding: 1.5mm 0; } .ph .inst { font-size: 14pt; font-weight: 800; letter-spacing: .3px; } .ph .ttl { font-size: 10.5pt; font-weight: 700; color: #1e3a8a; }
       .hf { border-collapse: collapse; width: 100%; margin-top: 1.5mm; table-layout: fixed; } .hf th, .hf td { border: 1px solid #000; padding: 0 2mm; font-size: 8pt; text-align: left; } .hf th { background: #dbe7f5; font-size: 7pt; height: 4mm; } .hf td { height: 6mm; font-weight: 700; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-      .bd { flex: 1; min-height: 0; display: grid; grid-template-columns: 82mm minmax(0, 1fr); gap: 4mm; margin-top: 2mm; }
+      .bd { flex: 1; min-height: 0; display: grid; grid-template-columns: 94mm minmax(0, 1fr); gap: 4mm; margin-top: 2mm; }
       .pt { border-collapse: collapse; width: 100%; table-layout: fixed; align-self: start; } .pt th, .pt td { border: 1px solid #000; height: var(--rh); padding: 0 1px; font-size: 6.8pt; text-align: center; overflow: hidden; white-space: nowrap; line-height: 1; } .pt th { background: #dbe7f5; height: 5mm; font-size: 7pt; }
       .pt tr.w td { background: #fed7aa !important; } .pt tr.r td { background: #fca5a5 !important; } .pt td.s { font-weight: 800; font-size: 6pt; }
       .rc { display: flex; flex-direction: column; min-height: 0; } .lm { border-collapse: collapse; width: 100%; table-layout: fixed; } .lm th, .lm td { border: 1px solid #000; text-align: center; font-size: 7.2pt; padding: 0; } .lm th { background: #f1f5f9; height: 4.5mm; } .lm td { height: 5mm; font-weight: 800; }
       .rc svg { width: 100%; height: auto; margin-top: 1.5mm; max-height: 118mm; } .inf { font-size: 7.8pt; line-height: 1.45; border: 1px solid #000; padding: 1mm 2mm; margin-top: 1mm; } .inf .res { font-weight: 800; padding: 0 3px; }
       .res.g { background: #bbf7d0 !important; } .res.w { background: #fed7aa !important; } .res.r { background: #fca5a5 !important; } .res.n { background: #e0e7ff !important; }
-      .bt { display: grid; grid-template-columns: 1.5fr 1fr; gap: 6mm; margin-top: 2mm; font-size: 8pt; } .bt .rm { border: 1px solid #000; padding: 1mm 2mm; height: 17mm; } .bt .ln { border-bottom: 1px solid #777; height: 5mm; }
-      .sgs { display: grid; grid-template-columns: 1.4fr 1fr; gap: 6mm; align-items: end; height: 17mm; } .sgs div { border-top: 1px solid #000; padding-top: 1mm; font-weight: 700; }
-      .ft2 { font-size: 6.5pt; color: #444; display: flex; justify-content: space-between; margin-top: 1mm; }
+      .sgs { display: flex; gap: 24mm; justify-content: flex-end; align-items: flex-end; height: 14mm; margin-top: 2mm; } .sgs div { width: 80mm; border-top: 1px solid #000; padding-top: 1mm; font-weight: 700; font-size: 8.5pt; }
+      .pt td.act { text-align: left; font-size: 6.2pt; }
     }
 
     @media print { .no-print-x { display: none !important; } }
@@ -72,7 +71,7 @@
     </div>
     <div id="sheet"></div>
 
-    <div class="version-tag">Viro Calculator • v5.11</div>
+    <div class="version-tag">Viro Calculator • v5.12</div>
   </div>
   <script>
   window.addEventListener('DOMContentLoaded', () => {
@@ -251,11 +250,11 @@
     }
     function autoLock(c) { if (c.mode === 'est' && entries(c).length >= c.nEst && lock(c)) return true; return false; }
     function tbl() {
-      const c = getC(UI.cur); $('tbl').innerHTML = '<tr><th>SL</th><th>Date</th><th>Value</th><th>SD index</th><th>Status</th></tr>' + Array.from({ length: c.maxRuns }, (_, i) => { const r = c.runs[i] || ['', '']; return `<tr data-i="${i}"><td><b>${i + 1}</b></td><td><input data-k="1" type="date" value="${esc(r[1])}" style="min-width:112px" /></td><td><input data-k="0" type="number" step="any" inputmode="decimal" value="${esc(r[0])}" /></td><td class="z"></td><td class="s"></td></tr>`; }).join('');
+      const c = getC(UI.cur); $('tbl').innerHTML = '<tr><th>SL</th><th>Date</th><th>Value</th><th>Status</th><th>Action taken (if failure)</th></tr>' + Array.from({ length: c.maxRuns }, (_, i) => { const r = c.runs[i] || ['', '', '']; return `<tr data-i="${i}"><td><b>${i + 1}</b></td><td><input data-k="1" type="date" value="${esc(r[1])}" style="min-width:112px" /></td><td><input data-k="0" type="number" step="any" inputmode="decimal" value="${esc(r[0])}" /></td><td class="s"></td><td><input data-k="2" value="${esc(r[2] || '')}" style="min-width:150px" /></td></tr>`; }).join('');
       $('tbl').querySelectorAll('input').forEach(e => e.addEventListener('input', () => {
-        const c2 = getC(UI.cur), tr = e.closest('tr'), i = +tr.dataset.i; while (c2.runs.length <= i) c2.runs.push(['', '']); c2.runs[i][+e.dataset.k] = e.value;
+        const c2 = getC(UI.cur), tr = e.closest('tr'), i = +tr.dataset.i; while (c2.runs.length <= i) c2.runs.push(['', '', '']); c2.runs[i][+e.dataset.k] = e.value;
         if (e.dataset.k === '0' && e.value !== '' && !c2.runs[i][1]) { c2.runs[i][1] = today(); tr.querySelector('[data-k="1"]').value = c2.runs[i][1]; }
-        while (c2.runs.length && !c2.runs[c2.runs.length - 1][0] && !c2.runs[c2.runs.length - 1][1]) c2.runs.pop();
+        while (c2.runs.length && !c2.runs[c2.runs.length - 1][0] && !c2.runs[c2.runs.length - 1][1] && !c2.runs[c2.runs.length - 1][2]) c2.runs.pop();
         const wasEst = c2.mode === 'est', locked = autoLock(c2); touch(c2); updEd(); if (locked && wasEst) setTimeout(() => alert(`Mean and SD have been calculated from the first ${c2.nEst} runs and are now fixed.\n\nMean ${f(c2.mean, 4)}, SD ${f(c2.sd, 4)}. Further runs will be judged against these limits.`), 50);
       }));
     }
@@ -269,23 +268,23 @@
         $('lim').innerHTML = st.ok ? [['Mean', st.mean, 3, null], ['SD', st.sd, 3, null], c.cv !== 0 ? ['CV %', st.sd / st.mean * 100, 1, null] : [null], [null, null], [null, null], ['+3SD', st.mean + 3 * st.sd, 3, 'p3'], ['+2SD', st.mean + 2 * st.sd, 3, 'p2'], ['+1SD', st.mean + st.sd, 3, 'p1'], ['−1SD', st.mean - st.sd, 3, 'm1'], ['−2SD', st.mean - 2 * st.sd, 3, 'm2'], ['−3SD', st.mean - 3 * st.sd, 3, 'm3']].filter(x => x[0]).map(([a, b, d, cl]) => `<div ${cl ? `style="border-color:${COL[cl]}"` : ''}>${a}<b>${f(b, d)}</b></div>`).join('') : '<div style="grid-column:1/-1">Enter at least 2 values (or fixed mean and SD) to draw the limits.</div>';
         $('chart').innerHTML = chartSvg(c, st, ev, 900, 540);
         $('alerts').innerHTML = `<div class="al ${k}"><b>${esc(t)}</b></div>` + ev.al.map(a => `<div class="al ${a.lvl === 2 ? 'r' : 'w'}">${a.lvl === 2 ? '⛔' : '⚠️'} ${esc(a.msg)}</div>`).join('');
-        document.querySelectorAll('#tbl tr[data-i]').forEach(tr => { const i = +tr.dataset.i, l = ev.stat[i] || 0, r = c.runs[i], v = r ? parseFloat(r[0]) : NaN; tr.className = l === 2 ? 'r' : l === 1 ? 'w' : ''; tr.querySelector('.z').textContent = st.ok && isFinite(v) ? f((v - st.mean) / st.sd, 2) : ''; tr.querySelector('.s').textContent = isFinite(v) && !st.prov && st.ok ? runTxt(ev, i) : ''; });
+        document.querySelectorAll('#tbl tr[data-i]').forEach(tr => { const i = +tr.dataset.i, l = ev.stat[i] || 0, r = c.runs[i], v = r ? parseFloat(r[0]) : NaN; tr.className = l === 2 ? 'r' : l === 1 ? 'w' : ''; tr.querySelector('.s').textContent = isFinite(v) && !st.prov && st.ok ? runTxt(ev, i) : ''; });
       }
       sheet(c, st, ev, k, t);
     }
     /* ---------- printout ---------- */
     function sheet(c, st, ev, k, t) {
       const rh = Math.min(4.6, 128 / (c.maxRuns + 1)), lm = st.ok ? [['Mean', st.mean, 3], ['SD', st.sd, 3], ...(c.cv !== 0 ? [['CV %', st.sd / st.mean * 100, 1]] : []), ['+3SD', st.mean + 3 * st.sd, 3, 'p3'], ['+2SD', st.mean + 2 * st.sd, 3, 'p2'], ['+1SD', st.mean + st.sd, 3, 'p1'], ['−1SD', st.mean - st.sd, 3, 'm1'], ['−2SD', st.mean - 2 * st.sd, 3, 'm2'], ['−3SD', st.mean - 3 * st.sd, 3, 'm3'], ['Runs', st.E.length, 0]] : [];
-      const rows = Array.from({ length: c.maxRuns }, (_, i) => { const r = c.runs[i] || ['', ''], v = parseFloat(r[0]), has = isFinite(v), l = ev.stat[i] || 0; return `<tr class="${l === 2 ? 'r' : l === 1 ? 'w' : ''}"><td><b>${i + 1}</b></td><td>${esc(fmtD(r[1]))}</td><td>${has ? esc(r[0]) : ''}</td><td>${has && st.ok ? f((v - st.mean) / st.sd, 2) : ''}</td><td class="s">${has && st.ok && !st.prov ? runTxt(ev, i) : ''}</td></tr>`; }).join('');
+      const rows = Array.from({ length: c.maxRuns }, (_, i) => { const r = c.runs[i] || ['', '', ''], v = parseFloat(r[0]), has = isFinite(v), l = ev.stat[i] || 0; return `<tr class="${l === 2 ? 'r' : l === 1 ? 'w' : ''}"><td><b>${i + 1}</b></td><td>${esc(fmtD(r[1]))}</td><td>${has ? esc(r[0]) : ''}</td><td class="s">${has && st.ok && !st.prov ? runTxt(ev, i) : ''}</td><td class="act">${esc(r[2] || '')}</td></tr>`; }).join('');
+      const hf = [['Assay', c.assay], ['Control / level', c.ctl], ['Lot no.', c.lot], ['Instrument', c.inst], ['From', fmtD(c.from)], ['To', fmtD(c.to)], ['Year', c.year], ['Doc. no.', c.doc]].filter(x => String(x[1] || '').trim() !== '');
       const used = RULES.filter(r => c.rules[r]).join(', ') || 'none';
       $('sheet').style.setProperty('--rh', rh + 'mm');
       $('sheet').innerHTML = `<div class="ph"><div class="inst">${esc(instName())}</div><div class="ttl">QUALITY CONTROL — LEVEY-JENNINGS CHART</div></div>
-        <table class="hf"><colgroup><col style="width:26%"><col style="width:17%"><col style="width:10%"><col style="width:12%"><col style="width:9%"><col style="width:9%"><col style="width:6%"><col style="width:11%"></colgroup><tr><th>Assay</th><th>Control / level</th><th>Lot no.</th><th>Instrument</th><th>From</th><th>To</th><th>Year</th><th>Doc. no.</th></tr><tr><td>${esc(c.assay)}</td><td>${esc(c.ctl)}</td><td>${esc(c.lot)}</td><td>${esc(c.inst)}</td><td>${esc(fmtD(c.from))}</td><td>${esc(fmtD(c.to))}</td><td>${esc(c.year)}</td><td>${esc(c.doc)}</td></tr></table>
-        <div class="bd"><table class="pt"><colgroup><col style="width:8mm"><col style="width:20mm"><col style="width:16mm"><col style="width:14mm"><col></colgroup><tr><th>SL</th><th>Date</th><th>Value</th><th>SD index</th><th>Status</th></tr>${rows}</table>
+        <table class="hf"><tr>${hf.map(x => `<th>${x[0]}</th>`).join('')}</tr><tr>${hf.map(x => `<td>${esc(x[1])}</td>`).join('')}</tr></table>
+        <div class="bd"><table class="pt"><colgroup><col style="width:8mm"><col style="width:19mm"><col style="width:14mm"><col style="width:22mm"><col></colgroup><tr><th>SL</th><th>Date</th><th>Value</th><th>Status</th><th>Action taken</th></tr>${rows}</table>
         <div class="rc"><table class="lm"><tr>${lm.map(x => `<th ${x[3] ? `style="border-top:3px solid ${COL[x[3]]}"` : ''}>${x[0]}</th>`).join('')}</tr><tr>${lm.map(x => `<td>${f(x[1], x[2])}</td>`).join('')}</tr></table>${chartSvg(c, st, ev, 900, 540)}
         <div class="inf"><b>Mean &amp; SD:</b> ${esc(c.mode === 'fixed' ? c.src : 'Provisional — baseline not yet complete (' + st.nb + '/' + c.nEst + ' runs)')}<br><b>Rules applied:</b> ${esc(used)} &nbsp;·&nbsp; <b>Result:</b> <span class="res ${k}">${esc(t)}</span></div></div></div>
-        <div class="bt"><div class="rm"><b>Review remarks / corrective action for flagged runs</b><div class="ln"></div><div class="ln"></div></div><div class="sgs"><div>Verified by</div><div>Date</div></div></div>
-        <div class="ft2"><span>Chart ID: ${esc(c.id)}</span><span>Printed on ${fmtD(today())} · Viro Calculator</span></div>`;
+        <div class="sgs"><div>Verified by</div><div>Date</div></div>`;
     }
     window.addEventListener('beforeprint', () => { if (UI.view === 'ed') updEd(true); });
     if (UI.view === 'ed' && getC(UI.cur) && !getC(UI.cur).del) buildEd(); else { UI.view = 'lib'; renderLib(); }
