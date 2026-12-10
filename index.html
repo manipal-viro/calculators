@@ -43,6 +43,7 @@
     .c-dil  { --c: #0e7490; --c-soft: #dcf6fb; --c-dark: #164e63; }
     .c-rcf  { --c: #a16207; --c-soft: #fbf1d0; --c-dark: #5c3a06; }
     @media (max-width: 720px) { .menu-grid { grid-template-columns: 1fr; } }
+      .disclaimer { margin: 22px auto 0; max-width: 640px; font-size: 0.72rem; line-height: 1.5; color: var(--muted); text-align: center; }
   </style>
   <script src="./js/shell.js" defer></script>
 </head>
@@ -66,8 +67,6 @@
       </div>
       <h2 class="sec">Serology · ELISA</h2>
       <div class="menu-grid">
-        <a href="calculators/dengue-elisa.html" class="menu-card c-den"><div class="card-icon">🦟</div><div class="card-info"><h3>Dengue ELISA</h3><p>IgM and NS1, 96-well plate</p></div></a>
-        <a href="calculators/chik-igm-elisa.html" class="menu-card c-chik"><div class="card-icon">🧫</div><div class="card-info"><h3>Chikungunya IgM ELISA</h3><p>InBios CHIKjj Detect, ISR</p></div></a>
         <a href="calculators/wash-buffer.html" class="menu-card c-elisa"><div class="card-icon">🧴</div><div class="card-info"><h3>Wash Buffer Prep</h3><p>Volume and dilution for plate washing</p></div></a>
         <a href="calculators/diagnostic-2x2.html" class="menu-card c-chik"><div class="card-icon">🎯</div><div class="card-info"><h3>Sensitivity / Specificity</h3><p>2×2 table, PPV, NPV, kappa</p></div></a>
         <a href="calculators/generic-elisa.html" class="menu-card c-elisa"><div class="card-icon">📊</div><div class="card-info"><h3>Generic ELISA (S/CO)</h3><p>HBsAg, HCV, HIV, any kit</p></div></a>
@@ -96,7 +95,8 @@
         <a href="calculators/lj-chart.html" class="menu-card c-den"><div class="card-icon">📉</div><div class="card-info"><h3>LJ QC Charts</h3><p>Monthly control charts, Westgard rules, audit print</p></div></a>
       </div>
     </main>
-    <div class="version-tag">Viro Calculator v5.11</div>
+    <p class="disclaimer"><b>Data &amp; privacy:</b> Calculators run in your browser. If you sign in, shared department data (test lists, kit and order lists, ELISA layouts, LJ QC charts) is stored in Google Firebase and can be seen only by members of your department; your name and email are kept for sign-in. Plate sample numbers and CT values stay on your device. Please do not enter patient names or other personal identifiers. Results are decision support — verify against your SOPs.</p>
+    <div class="version-tag">Viro Calculator v5.12</div>
   </div>
 
   <script>
