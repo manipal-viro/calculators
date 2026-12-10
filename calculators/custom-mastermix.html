@@ -88,7 +88,7 @@
     .sheet table.mt th { background: #ececec !important; font-size: 8.5pt; text-transform: uppercase; letter-spacing: .04em; }
     .sheet table.mt td + td, .sheet table.mt th + th { text-align: center; }
     .sheet table.mt tr.sub td { font-weight: 700; background: #f5f5f5 !important; }
-    .sheet table.cyt td { height: 8mm; } .sheet table.cyt td.mg { font-weight: 700; font-size: 11pt; }
+    .sheet table.cyt.nostep td { text-align: center; } .sheet table.cyt td { height: 8mm; } .sheet table.cyt td.mg { font-weight: 700; font-size: 11pt; }
     .sheet .gx { display: grid; gap: 7mm; align-items: start; }
     .sheet .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10mm; align-items: start; }
     .sheet .g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6mm; align-items: start; margin-top: 5mm; }
@@ -111,6 +111,22 @@
     .sheet .wc .tl b { font-size: 7.5pt; }
     .sheet table.pl.sm .wc { font-size: 6pt; } .sheet table.pl.sm .wc .tl { font-size: 6pt; } .sheet table.pl.sm .wc b.id { font-size: 7.5pt; }
     .sheet table.pl td { vertical-align: top; text-align: left; } .sheet table.pl td.ctl { background: #e4e4e4 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    /* fixed-size plate grids (cells never grow with their content) */
+    .pvg { display: grid; grid-template-columns: 22px repeat(12, minmax(0, 1fr)); grid-auto-rows: 46px; gap: 3px; min-width: 620px; }
+    .pvg > div { min-width: 0; min-height: 0; overflow: hidden; border-radius: 6px; background: #f1f5f9; font-size: .62rem; text-align: center; padding: 2px; line-height: 1.15; word-break: break-all; display: flex; flex-direction: column; justify-content: center; }
+    .pvg .h { background: none; font-size: .7rem; color: var(--muted); font-weight: 700; justify-content: center; }
+    .pvg .s { background: var(--accent-soft); color: var(--accent-dark); font-weight: 700; } .pvg .c { background: #fde68a; color: #78350f; font-weight: 800; } .pvg small { font-weight: 500; font-size: .52rem; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sheet .plg { display: grid; grid-template-columns: 10mm repeat(12, minmax(0, 1fr)); grid-template-rows: 7mm repeat(8, minmax(0, 1fr)); width: 100%; height: 100%; border-top: 1px solid #000; border-left: 1px solid #000; }
+    .sheet .plg > div { border-right: 1px solid #000; border-bottom: 1px solid #000; min-width: 0; min-height: 0; overflow: hidden; }
+    .sheet .plg .ph { display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12pt; background: #ececec; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .sheet .plg .pc { text-align: left; } .sheet .plg .pc.ctl { background: #e4e4e4; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .sheet .wc { height: 100%; overflow: hidden; } .sheet .wc b.id { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .sheet .wc i { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sheet .wc .tl { white-space: nowrap; overflow: hidden; } .sheet .wc .tn { font-size: 5.6pt; line-height: 1.15; color: #222; max-height: 2.4em; overflow: hidden; }
+    .sheet .sp.p3 { padding: 0; } .sheet .p3g { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: repeat(8, minmax(0, 1fr)); width: 100%; height: 100%; border-top: 1px solid #000; border-left: 1px solid #000; }
+    .sheet .p3g > div { border-right: 1px solid #000; border-bottom: 1px solid #000; min-width: 0; min-height: 0; overflow: hidden; padding: .8mm 1.3mm; position: relative; line-height: 1.2; }
+    .sheet .p3g .ctl { background: #e4e4e4; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .sheet .p3g b.id { display: block; font-size: 10.5pt; line-height: 1.1; max-height: 2.2em; overflow: hidden; word-break: break-all; padding-right: 5mm; } .sheet .p3g i { display: block; font-style: normal; font-size: 6.5pt; color: #222; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sheet .p3g .t3 { display: flex; justify-content: space-between; gap: 1mm; font-size: 6.4pt; white-space: nowrap; overflow: hidden; } .sheet .p3g .t3 b { font-weight: 700; } .sheet .p3g .wl { position: absolute; right: 1mm; top: .4mm; font-size: 5pt; color: #666; }
     @media print {
       @page { size: A4 landscape; margin: 10mm 8mm; }
       .container > *:not(#sheet) { display: none !important; }
@@ -150,7 +166,7 @@
     <div class="note" id="warn" style="display:none"></div>
     <div id="meta" class="hint" style="margin-top:10px"></div>
     <div id="procView" class="hint" style="white-space:pre-wrap; margin-top:10px"></div>
-    <div class="action-row no-print-x"><button type="button" class="secondary" id="cpy">Copy</button><button type="button" id="prt">Print worksheet (2 pages, landscape)</button><button type="button" class="secondary" id="prev">Preview sheet</button></div>
+    <div class="action-row no-print-x"><button type="button" class="secondary" id="cpy">Copy</button><button type="button" id="prt">Print worksheet (landscape)</button><button type="button" class="secondary" id="prev">Preview sheet</button></div>
 
     <details class="no-print-x" id="pldet" style="margin-top:14px">
       <summary>Plate layout, sample numbers &amp; CT values</summary>
@@ -168,12 +184,23 @@
       <div class="row" style="align-items:end">
         <div class="field" style="max-width:260px"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="plSame" /> All samples are the same type</label><input type="text" id="plType" placeholder="Sample type, e.g. THS" /></div>
       </div>
+      <div class="row">
+        <div class="field" style="max-width:340px"><label for="plMode">Reaction format</label><select id="plMode"><option value="auto">Auto (from the dye table)</option><option value="multi">Multiplex — all targets in one well</option><option value="uni">Uniplex — one target per well</option></select></div>
+        <div class="field" style="max-width:300px"><label for="plDir">Fill order</label><select id="plDir"><option value="col">Down columns (A1, B1 … H1, A2 …)</option><option value="row">Across rows (A1, A2 … A12, B1 …)</option></select></div>
+      </div>
+      <p class="hint">Every cell is a fixed size and holds one target. In <b>uniplex</b> mode each sample (and each control) takes one well per target, in the order of the dye / target table. For several targets in one cell use <b>multiplex</b>, paste the CT values below and print page 3.</p>
       <div class="field" style="margin-top:8px"><label for="plBulk">Paste a list here instead (one sample per line)</label><textarea id="plBulk" rows="3" placeholder="AA0001&#10;AA0002&#10;…"></textarea></div>
       <div class="btns" style="margin:8px 0"><button type="button" class="secondary" id="plLoad">Load as samples</button><button type="button" class="secondary" id="plMore">+ 10 rows</button><button type="button" class="secondary" id="plClear" style="color:#991b1b;border-color:#fca5a5">Clear samples &amp; CT</button></div>
       <div class="note err" id="plWarn" style="display:none"></div>
       <div class="tbl-wrap"><table class="tbl pst" id="plTbl"></table></div>
       <div class="sec">Plate preview</div>
-      <div class="tbl-wrap"><table class="pv" id="plPv"></table></div>
+      <div class="tbl-wrap"><div class="pvg" id="plPv"></div></div>
+      <div class="sec">CT values from the instrument (Excel)</div>
+      <p class="hint">In Excel select the result columns <b>including the header row</b> (Well Position, Sample Name, Target Name, CT) and press Ctrl+C, then paste here. Values are matched by well and target name, so the Excel order (A1, A2, A3 …) does not matter. Without a header, paste only CT values in plate order A1, A2, A3 … (one column per target, or one value per row in target order).</p>
+      <div class="field"><textarea id="plCt" rows="4" placeholder="Well Position&#9;Sample Name&#9;Target Name&#9;CT&#10;A1&#9;NTC&#9;IC&#9;26.8"></textarea></div>
+      <div class="btns" style="margin:8px 0"><button type="button" id="plCtGo">Apply CT values</button><button type="button" class="secondary" id="plCtClr">Clear pasted CT values</button></div>
+      <div class="hint" id="plCtMsg"></div>
+      <label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;font-size:.9rem"><input type="checkbox" id="plPg3" style="margin-top:3px" /><span>Print <b>page 3</b>: 96 cells only (no header or footer) with sample number in bold and target name + CT in small letters.</span></label>
       <div id="plCCw"><div class="sec">Control CT values</div><div class="tbl-wrap"><table class="tbl pst" id="plCC"></table></div></div>
     </details>
 
@@ -304,16 +331,21 @@
     /* ---------- plate layout, samples and CT values (device-local) ---------- */
     const PKEY = 'viro_mm_plate'; let PLS = VC.store.get(PKEY, {});
     const blankS = () => ({ n: '', t: '', c: [] });
-    const newPlate = () => ({ s: Array.from({ length: 8 }, blankS), same: false, stype: '', fillH: true, gap: 0, colSkip: false, ctl: { ntc: { on: true, cnt: 1, w: '' }, pc: { on: true, cnt: 1, w: '' }, iqc: { on: false, cnt: 1, w: '' }, std: { on: false, cnt: 5, w: '' } }, cc: {} });
-    const PL = () => { const id = T().id; if (!PLS[id]) PLS[id] = newPlate(); return PLS[id]; };
+    const newPlate = () => ({ s: Array.from({ length: 8 }, blankS), same: false, stype: '', fillH: true, gap: 0, colSkip: false, ctl: { ntc: { on: true, cnt: 1, w: '' }, pc: { on: true, cnt: 1, w: '' }, iqc: { on: false, cnt: 1, w: '' }, std: { on: false, cnt: 5, w: '' } }, cc: {}, mode: 'auto', dir: 'col', pg3: false, ct: {}, sn: {}, uniSig: '' });
+    const PL = () => { const id = T().id; if (!PLS[id]) PLS[id] = newPlate(); const p = PLS[id], d = newPlate(); ['mode', 'dir', 'pg3', 'ct', 'sn', 'uniSig'].forEach(k => { if (p[k] === undefined) p[k] = d[k]; }); return p; };
     const plSave = () => VC.store.set(PKEY, PLS);
     const WELLS = []; for (let c = 1; c <= 12; c++) for (const r of 'ABCDEFGH') WELLS.push(r + c);
+    const WROW = []; for (const r of 'ABCDEFGH') for (let c = 1; c <= 12; c++) WROW.push(r + c);
+    const normN = x => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    function uniOn(P) { const m = P.mode || 'auto'; if (m === 'uni') return true; if (m === 'multi') return false; const ts = T().targets.filter(x => (x.n || '').trim()); if (ts.length < 2) return false; const dy = ts.map(x => (x.dye || '').trim().toLowerCase()); if (T().type === 'conv' || dy.some(d => !d)) return false; return new Set(dy).size < dy.length; }
     const parseW = str => String(str || '').toUpperCase().split(/[\s,;]+/).map(x => x.trim()).filter(Boolean);
     const tgNames = () => T().targets.map(x => (x.n || '').trim()).filter(Boolean);
     const CNAME = { ntc: 'NTC', pc: 'PC', iqc: 'IQC', std: 'STD' };
     function plLayout(P) {
+      const tgs = tgNames(), uni = uniOn(P), mult = uni ? Math.max(1, tgs.length) : 1, ORD = P.dir === 'row' ? WROW : WELLS, rowOf = w => w.charCodeAt(0) - 65, colOf = w => +w.slice(1) - 1;
       const smp = P.s.map((x, i) => ({ x, i })).filter(o => String(o.x.n).trim() !== '');
       const map = {}, warn = [], used = new Set(), ctl = [], auto = { pre: [], post: [] }, sw = {};
+      const put = (w, o) => { map[w] = o; };
       ['ntc', 'pc', 'iqc', 'std'].forEach(k => {
         const c = P.ctl[k]; if (!c.on) return;
         const man = parseW(c.w), bad = man.filter(w => !WELLS.includes(w)), good = man.filter(w => WELLS.includes(w));
@@ -321,13 +353,17 @@
         const cnt = good.length ? good.length : Math.max(1, Math.floor(n(c.cnt)) || 1);
         for (let i = 0; i < cnt; i++) {
           const it = { kind: k, label: cnt > 1 || k === 'std' ? CNAME[k] + ' ' + (i + 1) : CNAME[k] };
-          if (good[i]) { if (used.has(good[i])) warn.push('Well ' + good[i] + ' is assigned twice.'); else { used.add(good[i]); map[good[i]] = it; ctl.push({ ...it, w: good[i] }); } }
-          else (k === 'ntc' ? auto.pre : auto.post).push(it);
+          if (good[i]) {
+            const ws = [good[i]]; if (used.has(good[i])) warn.push('Well ' + good[i] + ' is assigned twice.'); else {
+              used.add(good[i]); for (let j = 1; j < mult; j++) { const nx = ORD.find(w => ORD.indexOf(w) > ORD.indexOf(ws[ws.length - 1]) && !used.has(w) && !good.includes(w)); if (nx) { ws.push(nx); used.add(nx); } else warn.push('Not enough free wells after ' + good[i] + ' for all targets.'); }
+              ws.forEach((w, j) => put(w, { ...it, target: uni ? tgs[j] : undefined, tIdx: j })); ctl.push({ ...it, w: ws[0], ws });
+            }
+          } else (k === 'ntc' ? auto.pre : auto.post).push(it);
         }
       });
-      const free = WELLS.filter(w => !used.has(w)), nS = smp.length, preN = auto.pre.length, postN = auto.post.length;
-      const step = 1 + Math.max(0, Math.min(3, Math.floor(n(P.gap)))), wi = w => WELLS.indexOf(w);
-      const slots = free.filter(w => (!P.colSkip || (+w.slice(1)) % 2 === 1) && (w.charCodeAt(0) - 65) % step === 0);
+      const free = ORD.filter(w => !used.has(w)), nS = smp.length * mult, preN = auto.pre.length * mult, postN = auto.post.length * mult;
+      const step = 1 + Math.max(0, Math.min(3, Math.floor(n(P.gap)))), wi = w => ORD.indexOf(w), rowMode = P.dir === 'row';
+      const slots = free.filter(w => (!P.colSkip || (rowMode ? rowOf(w) % 2 === 0 : (+w.slice(1)) % 2 === 1)) && (rowMode ? colOf(w) % step === 0 : rowOf(w) % step === 0));
       const sim = (cfg, partial) => {
         const out = { pre: [], s: [], post: [] }; let over = 0;
         for (let k = 0; k < preN; k++) { if (k < free.length) out.pre.push(free[k]); else over++; }
@@ -344,16 +380,17 @@
         if (over && !partial) return null;
         out.over = over; return out;
       };
-      const tries = P.fillH ? [{ h: 1, ga: 1 }, { h: 0, ga: 1, gb: 1 }, { h: 0, ga: 1, gb: 0 }, { h: 0, ga: 0, gb: 0 }] : [{ ga: 1, gb: 1 }, { ga: 1, gb: 0 }, { ga: 0, gb: 0 }];
+      const tries = P.fillH && !rowMode ? [{ h: 1, ga: 1 }, { h: 0, ga: 1, gb: 1 }, { h: 0, ga: 1, gb: 0 }, { h: 0, ga: 0, gb: 0 }] : [{ ga: 1, gb: 1 }, { ga: 1, gb: 0 }, { ga: 0, gb: 0 }];
       let res = null; for (const c of tries) { res = sim(c, false); if (res) break; }
-      if (!res) { res = sim({ ga: 0, gb: 0 }, true); warn.push('Not enough wells for the chosen spacing — ' + res.over + ' item(s) could not be placed. Reduce the spacing or the number of samples.'); }
-      auto.pre.forEach((it, k) => { const w = res.pre[k]; if (w) { map[w] = it; ctl.push({ ...it, w }); } });
-      auto.post.forEach((it, k) => { const w = res.post[k]; if (w) { map[w] = it; ctl.push({ ...it, w }); } });
+      if (!res) { res = sim({ ga: 0, gb: 0 }, true); warn.push('Not enough wells for the chosen spacing — ' + res.over + ' well(s) could not be placed. Reduce the spacing or the number of samples.'); }
+      const place = (it, ws) => { ws = ws.filter(Boolean); if (!ws.length) return; ws.forEach((w, j) => put(w, { ...it, target: uni ? tgs[j] : undefined, tIdx: j })); ctl.push({ ...it, w: ws[0], ws }); };
+      auto.pre.forEach((it, k) => place(it, res.pre.slice(k * mult, (k + 1) * mult)));
+      auto.post.forEach((it, k) => place(it, res.post.slice(k * mult, (k + 1) * mult)));
       const seen = {};
-      smp.forEach((o, k) => { const w = res.s[k]; const nm = String(o.x.n).trim(); seen[nm] = (seen[nm] || 0) + 1; if (w) { map[w] = { kind: 's', label: nm, type: P.same ? P.stype : o.x.t, ct: o.x.c }; sw[o.i] = w; } });
+      smp.forEach((o, k) => { const ws = res.s.slice(k * mult, (k + 1) * mult).filter(Boolean); const nm = String(o.x.n).trim(); seen[nm] = (seen[nm] || 0) + 1; ws.forEach((w, j) => put(w, { kind: 's', label: nm, type: P.same ? P.stype : o.x.t, ct: o.x.c, target: uni ? tgs[j] : undefined, tIdx: j })); if (ws.length) sw[o.i] = ws.length > 1 ? ws[0] + '–' + ws[ws.length - 1] : ws[0]; });
       const dup = Object.keys(seen).filter(k => seen[k] > 1); if (dup.length) warn.push('Duplicate sample numbers: ' + dup.slice(0, 6).join(', ') + (dup.length > 6 ? '…' : ''));
-      ctl.sort((a, b) => WELLS.indexOf(a.w) - WELLS.indexOf(b.w));
-      return { map, warn, ctl, sw, nS };
+      ctl.sort((a, b) => ORD.indexOf(a.w) - ORD.indexOf(b.w));
+      return { map, warn, ctl, sw, nS: smp.length, uni, mult };
     }
     let plSig = '';
     const plFields = () => (PL().same ? [] : ['t']).reduce((a, f) => a.concat(f), ['n']).concat(tgNames().map((_, i) => 'c' + i));
@@ -374,7 +411,7 @@
     function addRows(k) { const P = PL(), tb = $('plTbl').querySelector('tbody'); for (let j = 0; j < k; j++) { P.s.push(blankS()); tb.insertAdjacentHTML('beforeend', rowHTML(P.s.length - 1)); bindRow(tb.lastElementChild); } }
     function plRender() {
       const P = PL(), tg = tgNames();
-      $('plSame').checked = P.same; $('plType').value = P.stype; $('plType').style.display = P.same ? '' : 'none'; $('plFillH').checked = P.fillH; $('plGap').value = String(P.gap || 0); $('plCol').checked = !!P.colSkip;
+      $('plSame').checked = P.same; $('plType').value = P.stype; $('plType').style.display = P.same ? '' : 'none'; $('plFillH').checked = P.fillH; $('plGap').value = String(P.gap || 0); $('plCol').checked = !!P.colSkip; $('plMode').value = P.mode || 'auto'; $('plDir').value = P.dir || 'col'; $('plPg3').checked = !!P.pg3;
       $('plTbl').innerHTML = `<thead><tr><th>#</th><th>Well</th><th>Sample no.</th>${P.same ? '' : '<th>Type</th>'}${tg.map(x => `<th>CT ${esc(x)}</th>`).join('')}</tr></thead><tbody>${P.s.map((_, i) => rowHTML(i)).join('')}</tbody>`;
       $('plTbl').querySelectorAll('tbody tr').forEach(bindRow);
       const names = { ntc: 'NTC / NC', pc: 'PC', iqc: 'IQC', std: 'Standards' };
@@ -395,22 +432,54 @@
       const P = PL(), L = plLayout(P), tg = tgNames();
       P.s.forEach((_, i) => { const c = $('pw' + i); if (c) c.textContent = L.sw[i] || ''; });
       const w = $('plWarn'); w.style.display = L.warn.length ? '' : 'none'; w.textContent = L.warn.join(' ');
-      $('plPv').innerHTML = '<tr><th></th>' + Array.from({ length: 12 }, (_, i) => `<th>${i + 1}</th>`).join('') + '</tr>' + 'ABCDEFGH'.split('').map(r => `<tr><th>${r}</th>${Array.from({ length: 12 }, (_, c) => { const o = L.map[r + (c + 1)]; return o ? `<td class="${o.kind === 's' ? 's' : 'c'}" title="${esc(o.label)}">${esc(o.label)}</td>` : '<td></td>'; }).join('')}</tr>`).join('');
-      const sig = JSON.stringify(L.ctl.map(c => c.label + c.w)) + '|' + tg.join(',');
+      $('plPv').innerHTML = '<div class="h"></div>' + Array.from({ length: 12 }, (_, i) => `<div class="h">${i + 1}</div>`).join('') + 'ABCDEFGH'.split('').map(r => `<div class="h">${r}</div>${Array.from({ length: 12 }, (_, c) => { const o = L.map[r + (c + 1)]; return o ? `<div class="${o.kind === 's' ? 's' : 'c'}" title="${esc(o.label + (o.target ? ' · ' + o.target : ''))}">${esc(o.label)}${o.target ? `<small>${esc(o.target)}</small>` : ''}</div>` : '<div></div>'; }).join('')}`).join('');
+      const sig = JSON.stringify(L.ctl.map(c => c.label + c.w)) + '|' + tg.join(',') + '|' + L.uni;
       $('plCCw').style.display = tg.length && L.ctl.length ? '' : 'none';
       if (tg.length && L.ctl.length && sig !== plSig) {
         plSig = sig;
-        $('plCC').innerHTML = `<thead><tr><th>Control</th><th>Well</th>${tg.map(x => `<th>CT ${esc(x)}</th>`).join('')}</tr></thead><tbody>${L.ctl.map(c => `<tr><td><b>${esc(c.label)}</b></td><td class="pw">${c.w}</td>${tg.map((_, k) => `<td><input type="text" inputmode="decimal" data-cl="${esc(c.label)}" data-k="${k}" value="${esc((P.cc[c.label] || [])[k] || '')}" /></td>`).join('')}</tr>`).join('')}</tbody>`;
+        $('plCC').innerHTML = `<thead><tr><th>Control</th><th>Well</th>${tg.map(x => `<th>CT ${esc(x)}</th>`).join('')}</tr></thead><tbody>${L.ctl.map(c => `<tr><td><b>${esc(c.label)}</b></td><td class="pw">${c.ws && c.ws.length > 1 ? c.ws[0] + '–' + c.ws[c.ws.length - 1] : c.w}</td>${tg.map((_, k) => `<td><input type="text" inputmode="decimal" data-cl="${esc(c.label)}" data-k="${k}" value="${esc((P.cc[c.label] || [])[k] || '')}" /></td>`).join('')}</tr>`).join('')}</tbody>`;
         $('plCC').querySelectorAll('input[data-cl]').forEach(i => i.addEventListener('input', () => { const P2 = PL(); (P2.cc[i.dataset.cl] = P2.cc[i.dataset.cl] || [])[+i.dataset.k] = i.value; plSave(); draw(); }));
       }
       plSave();
     }
-    function plEnsure() { const sig = T().id + '|' + tgNames().join('\u0001'); if (sig !== plEnsure.sig) { plEnsure.sig = sig; plSig = ''; plRender(); plUpdate(); } }
+    function plEnsure() {
+      const P = PL(), sig = T().id + '|' + tgNames().join('\u0001') + '|' + uniOn(P) + '|' + P.dir;
+      if (sig !== plEnsure.sig) { plEnsure.sig = sig; plSig = ''; plRender(); plUpdate(); }
+      const tg = tgNames(), us = T().id + '|' + tg.join(',');
+      if (uniOn(P) && tg.length > 1 && P.uniSig !== us) { P.uniSig = us; plSave(); setTimeout(() => alert('Only one target can be added in one cell.\n\nIn uniplex mode every sample and control is placed in ' + tg.length + ' consecutive wells — one well for each target (' + tg.join(', ') + ').\n\nTo see all targets of a sample in a single cell, choose “Multiplex”, paste the CT values from Excel and print page 3.'), 30); }
+    }
     $('plSame').addEventListener('change', () => { const P = PL(); P.same = $('plSame').checked; plRender(); plUpdate(); draw(); });
     $('plType').addEventListener('input', () => { PL().stype = $('plType').value; plUpdate(); draw(); });
     $('plGap').addEventListener('change', () => { PL().gap = +$('plGap').value; plUpdate(); draw(); });
     $('plCol').addEventListener('change', () => { PL().colSkip = $('plCol').checked; plUpdate(); draw(); });
     $('plFillH').addEventListener('change', () => { PL().fillH = $('plFillH').checked; plUpdate(); draw(); });
+    $('plMode').addEventListener('change', () => { const P = PL(); P.mode = $('plMode').value; P.uniSig = ''; plEnsure.sig = ''; draw(); });
+    $('plDir').addEventListener('change', () => { PL().dir = $('plDir').value; plEnsure.sig = ''; draw(); });
+    $('plPg3').addEventListener('change', () => { PL().pg3 = $('plPg3').checked; plSave(); draw(); });
+    function ctParse(raw) {
+      const rows = raw.replace(/\r/g, '').split('\n').map(l => l.split('\t').map(x => x.trim())).filter(r => r.some(x => x !== ''));
+      if (!rows.length) return { err: 'Nothing to apply — paste the CT values first.' };
+      const tnm = tgNames(), nt = tnm.length, ct = {}, sn = {}; let cnt = 0, und = 0, mode = 'plain';
+      const add = (w, t, v) => { (ct[w] = ct[w] || []).push([t, v]); cnt++; if (/^undet/i.test(v)) und++; };
+      const hi = rows.findIndex(r => r.some(c => /^well position$/i.test(c)) && r.some(c => /^(ct|cq|cp)$/i.test(c)));
+      if (hi >= 0) {
+        mode = 'export'; const h = rows[hi].map(c => c.toLowerCase()), iw = h.indexOf('well position'), is = h.indexOf('sample name'), it = h.findIndex(c => c === 'target name' || c === 'target' || c === 'detector'), ic = h.findIndex(c => c === 'ct' || c === 'cq' || c === 'cp');
+        rows.slice(hi + 1).forEach(r => { const w = (r[iw] || '').toUpperCase(); if (!WELLS.includes(w)) return; if (is >= 0 && r[is]) sn[w] = r[is]; add(w, it >= 0 ? (r[it] || '') : '', r[ic] || ''); });
+      } else {
+        const cols = Math.max(...rows.map(r => r.length)), cl = rows.map(r => r.map(x => x.replace(',', '.')));
+        if (cols >= 2) cl.forEach((r, i) => { if (i < 96) r.slice(0, Math.max(nt, 1)).forEach((v, k) => { if (v !== '') add(WROW[i], tnm[k] || '', v); }); });
+        else { const per = uniOn(PL()) ? 1 : Math.max(nt, 1); cl.forEach((r, i) => { const w = WROW[Math.floor(i / per)]; if (w && r[0] !== '') add(w, per > 1 ? (tnm[i % per] || '') : (uniOn(PL()) ? '' : (tnm[0] || '')), r[0]); }); }
+      }
+      Object.keys(ct).forEach(w => { const ix = t => { const k = tnm.findIndex(x => normN(x) === normN(t)); return k < 0 ? 999 : k; }; ct[w] = ct[w].map((e, i) => ({ e, i })).sort((a, b) => ix(a.e[0]) - ix(b.e[0]) || a.i - b.i).map(o => o.e); });
+      return { ct, sn, cnt, und, mode, wells: Object.keys(ct).length };
+    }
+    $('plCtGo').addEventListener('click', () => {
+      const r = ctParse($('plCt').value), m = $('plCtMsg'); if (r.err) { m.textContent = r.err; return; }
+      if (!r.cnt) { m.textContent = 'No CT values were recognised. Include the header row (Well Position … CT) or paste CT values only.'; return; }
+      const P = PL(); P.ct = r.ct; P.sn = r.sn; if (!P.pg3) { P.pg3 = true; $('plPg3').checked = true; } plSave();
+      m.textContent = `Applied ${r.cnt} CT values for ${r.wells} wells (${r.mode === 'export' ? 'matched by well and target name' : 'plate order A1, A2, A3 …'}); ${r.und} are “Undetermined”. Page 3 will be printed with the worksheet.`; draw();
+    });
+    $('plCtClr').addEventListener('click', () => { const P = PL(); P.ct = {}; P.sn = {}; $('plCt').value = ''; $('plCtMsg').textContent = 'Pasted CT values cleared.'; plSave(); draw(); });
     $('plMore').addEventListener('click', () => addRows(10));
     $('plClear').addEventListener('click', () => { if (!confirm('Clear all sample numbers and CT values for this test?')) return; const P = PL(); P.s = Array.from({ length: 8 }, blankS); P.cc = {}; plSig = ''; plRender(); plUpdate(); draw(); });
     $('plLoad').addEventListener('click', () => {
@@ -460,15 +529,28 @@
       const tg = t.targets.filter(x => x.n || x.dye || x.q || x.sz), tn = tg.length ? tg : [{ n: '' }];
       const hd = `<div class="h2"><div class="lab">${esc(DET.lab)}</div><div class="assay">${esc(t.name)}</div><div class="cat">${esc(DET.cat)}</div></div>`;
       const ft = pg => pg === 2 ? `<div class="f2"><span></span><span class="mid">Page 2 of 2</span><span></span></div>` : `<div class="f2"><span>Date: <b>${esc(DET.date || today)}</b></span><span class="mid">Page ${pg} of 2</span><span>Test ID: <b class="ul">${esc(DET.tid || '')}&nbsp;</b></span></div>`;
-      const P = PL(), lay = plLayout(P), tnm = tgNames();
+      const P = PL(), lay = plLayout(P), tnm = tgNames(), NP = P.pg3 ? 3 : 2;
+      const ft2 = pg => pg === 2 ? `<div class="f2"><span></span><span class="mid">Page 2 of ${NP}</span><span></span></div>` : `<div class="f2"><span>Date: <b>${esc(DET.date || today)}</b></span><span class="mid">Page ${pg} of ${NP}</span><span>Test ID: <b class="ul">${esc(DET.tid || '')}&nbsp;</b></span></div>`;
+      const fmtCT = v => { v = String(v == null ? '' : v).trim(); if (/^undet/i.test(v)) return 'Und.'; return /^-?\d+(\.\d+)?$/.test(v) ? (+v).toFixed(2) : v; };
+      const valsOf = o => o.kind === 's' ? (o.ct || []) : (P.cc[o.label] || []);
       const pcell = w => {
-        const o = lay.map[w]; if (!o) return '<td></td>';
-        const vals = o.kind === 's' ? (o.ct || []) : (P.cc[o.label] || []);
-        const ts = tnm.map((nm, ti) => `<div class="tl"><span>${esc(nm)}</span><b>${esc(vals[ti] || '')}</b></div>`).join('');
-        return `<td${o.kind === 's' ? '' : ' class="ctl"'}><div class="wc"><b class="id">${esc(o.label)}</b>${o.kind === 's' && o.type ? `<i>${esc(o.type)}</i>` : ''}${ts}</div></td>`;
+        const o = lay.map[w]; if (!o) return '<div class="pc"></div>';
+        let line = '';
+        if (o.target !== undefined) line = `<div class="tl"><span>${esc(o.target)}</span><b>${esc(fmtCT(valsOf(o)[o.tIdx]))}</b></div>`;
+        else if (tnm.length === 1) line = `<div class="tl"><span>${esc(tnm[0])}</span><b>${esc(fmtCT(valsOf(o)[0]))}</b></div>`;
+        else if (tnm.length > 1) line = `<div class="tn">${tnm.map(esc).join(' · ')}</div>`;
+        return `<div class="pc${o.kind === 's' ? '' : ' ctl'}"><div class="wc"><b class="id">${esc(o.label)}</b>${o.kind === 's' && o.type ? `<i>${esc(o.type)}</i>` : ''}${line}</div></div>`;
       };
-      const plate = `<table class="pl ${tnm.length > 3 ? 'sm' : ''}"><colgroup><col style="width:10mm">` + '<col>'.repeat(12) + '</colgroup><tr><th></th>' + Array.from({ length: 12 }, (_, i) => `<th>${i + 1}</th>`).join('') + '</tr>' +
-        'ABCDEFGH'.split('').map(r => `<tr><th>${r}</th>${Array.from({ length: 12 }, (_, c) => pcell(r + (c + 1))).join('')}</tr>`).join('') + '</table>';
+      const plate = '<div class="plg"><div class="ph"></div>' + Array.from({ length: 12 }, (_, i) => `<div class="ph">${i + 1}</div>`).join('') + 'ABCDEFGH'.split('').map(r => `<div class="ph">${r}</div>${Array.from({ length: 12 }, (_, c) => pcell(r + (c + 1))).join('')}`).join('') + '</div>';
+      const p3cell = w => {
+        const o = lay.map[w], pasted = (P.ct || {})[w], fs = (P.sn || {})[w];
+        if (!o && !fs) return '<div></div>';
+        let lines = [];
+        if (pasted && pasted.length) lines = pasted.map(e => [e[0] || (o && o.target) || '', e[1]]);
+        else if (o) { const v = valsOf(o); lines = o.target !== undefined ? [[o.target, v[o.tIdx]]] : tnm.map((nm, i) => [nm, v[i]]); }
+        return `<div class="${o && o.kind !== 's' ? 'ctl' : ''}"><span class="wl">${w}</span><b class="id">${esc(o ? o.label : fs)}</b>${o && o.kind === 's' && o.type ? `<i>${esc(o.type)}</i>` : ''}${lines.map(l => `<div class="t3"><span>${esc(l[0])}</span><b>${esc(fmtCT(l[1]))}</b></div>`).join('')}</div>`;
+      };
+      const plate3 = '<div class="p3g">' + 'ABCDEFGH'.split('').map(r => Array.from({ length: 12 }, (_, c) => p3cell(r + (c + 1))).join('')).join('') + '</div>';
       const rtab = (c, lbl) => {
         const has = c.tot > 0, v = x => has && x !== 0 ? f4(x) : '', vs = x => has && c.scale && x !== 0 ? f4(x * c.scale) : '';
         const hdr = c.rx ? `${c.rx} rxn${n(c.r.ovg) ? ' (+' + fmt(n(c.r.ovg), 3) + '%)' : ''}` : '(N+1 = _X)';
@@ -480,14 +562,18 @@
       const fM = x => { const v = String(x.time || '').trim(); return /^[\d.]+$/.test(v) ? v + (x.tu === 'min' ? ' min' : ' sec') : esc(v); };
       const cyt = (r, lbl) => {
         const st = r.cyc && r.cyc.length ? r.cyc : [stg(''), stg(''), stg('')];
+        const has = k => st.some(x => String(x[k] == null ? '' : x[k]).trim() !== '');
+        const C = { n: has('n'), temp: true, time: true, cyc: true };   // the Step column is dropped when no step has a name
         const span = st.map((x, i) => { if (!(x.mg && i)) { let k = 1; while (i + k < st.length && st[i + k].mg) k++; return k; } return 0; });
-        return `${lbl ? `<div class="st">${lbl}</div>` : ''}<table class="mt cyt"><tr><th style="text-align:left">Step</th><th>Temperature</th><th>Time</th><th>Cycles</th></tr>` +
-          st.map((x, i) => `<tr><td>${esc(x.n)}</td><td>${fT(x.temp)}</td><td>${fM(x)}</td>${span[i] ? `<td${span[i] > 1 ? ` rowspan="${span[i]}" class="mg"` : ''}>${esc(x.cyc)}</td>` : ''}</tr>`).join('') + '</table>';
+        const th = (on, t, left) => on ? `<th${left ? ' style="text-align:left"' : ''}>${t}</th>` : '';
+        const first = C.n ? 'n' : C.temp ? 'temp' : C.time ? 'time' : 'cyc';
+        return `${lbl ? `<div class="st">${lbl}</div>` : ''}<table class="mt cyt${C.n ? '' : ' nostep'}"><tr>${th(C.n, 'Step', first === 'n')}${th(C.temp, 'Temperature')}${th(C.time, 'Time')}${th(C.cyc, 'Cycles')}</tr>` +
+          st.map((x, i) => `<tr>${C.n ? `<td>${esc(x.n)}</td>` : ''}${C.temp ? `<td>${fT(x.temp)}</td>` : ''}${C.time ? `<td>${fM(x)}</td>` : ''}${C.cyc && span[i] ? `<td${span[i] > 1 ? ` rowspan="${span[i]}" class="mg"` : ''}>${esc(x.cyc)}</td>` : ''}</tr>`).join('') + '</table>';
       };
       const quen = [...new Set(tg.map(x => x.q).filter(Boolean))].join(' / ') || 'None';
       const dye = conv ? `<div class="st">Targets / amplicon size</div><table class="mt"><tr><th style="text-align:left">Target</th><th>Amplicon size</th></tr>${tn.map(x => `<tr><td>${esc(x.n || '')}</td><td>${esc(x.sz ? x.sz + ' bp' : '')}</td></tr>`).join('')}</table>` :
         `<div class="st">Reporter dye</div><table class="mt"><tr><th style="text-align:left">Target</th><th>Reporter dye</th><th>Quencher</th></tr>${tn.map(x => `<tr><td>${esc(x.n || '')}</td><td>${esc(x.dye || '')}</td><td>${esc(x.q || 'None')}</td></tr>`).join('')}<tr class="sub"><td colspan="2">Passive reference</td><td>${esc(t.passive || 'None')}</td></tr></table>`;
-      const p1 = `<div class="sp p1">${hd}<div class="plw">${plate}</div>${ft(1)}</div>`;
+      const p1 = `<div class="sp p1">${hd}<div class="plw">${plate}</div>${ft2(1)}</div>`;
       const mmH = cs.map((c, i) => rtab(c, lblOf(t, i))).join('');
       // cycling groups: first mix + every mix that shares its cycling; each "different" mix has its own table
       const groups = []; cs.forEach((c, i) => { if (i === 0) groups.push({ ids: [0], r: c.r }); else if (c.r.sameCyc !== false) groups[0].ids.push(i); else groups.push({ ids: [i], r: c.r }); });
@@ -497,8 +583,9 @@
         `<div class="sec2">Master mix</div><div class="gx" style="grid-template-columns:repeat(${cs.length},minmax(0,1fr))">${cs.map((c, i) => `<div>${rtab(c, lblOf(t, i))}</div>`).join('')}</div>` +
         `<div class="gx" style="margin-top:5mm;grid-template-columns:repeat(${groups.length + 1},minmax(0,1fr))">${groups.map(g => `<div><div class="sec2">Cycling${gl(g) ? ' — ' + esc(gl(g)) : ''}</div>${cyt(g.r, '')}</div>`).join('')}<div>${dyeT}</div></div>` :
         `<div class="c2"><div><div class="sec2">Master mix</div>${mmH}</div><div><div class="sec2">Cycling condition</div>${cyt(cs[0].r, '')}<div class="sec2" style="margin-top:7mm">${conv ? 'Targets' : 'Dye'}</div>${dye}</div></div>`;
-      const p2 = `<div class="sp ${nest ? 'nest' : ''}">${hd}${body}${ft(2)}</div>`;
-      $('sheet').innerHTML = p1 + p2;
+      const p2 = `<div class="sp ${nest ? 'nest' : ''}">${hd}${body}${ft2(2)}</div>`;
+      $('sheet').innerHTML = p1 + p2 + (P.pg3 ? `<div class="sp p3">${plate3}</div>` : '');
+      $('prt').textContent = 'Print worksheet (' + NP + ' pages, landscape)';
     }
 
     /* ---------- editor ---------- */
