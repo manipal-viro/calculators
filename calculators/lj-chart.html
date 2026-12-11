@@ -71,7 +71,7 @@
     </div>
     <div id="sheet"></div>
 
-    <div class="version-tag">Viro Calculator • v5.12</div>
+    <div class="version-tag">Viro Calculator • v5.14</div>
   </div>
   <script>
   window.addEventListener('DOMContentLoaded', () => {
@@ -79,6 +79,7 @@
     const { $, esc } = VC, YMIN = 2020, NOWY = new Date().getFullYear(), YEARS = [];
     for (let y = YMIN; y <= NOWY + 1; y++) YEARS.push(y);
     const RULES = ['1-2s', '1-3s', '2-2s', 'R-4s', '4-1s', '10-x'];
+    const DSEV = { '1-2s': 'w', '1-3s': 'r', '2-2s': 'r', 'R-4s': 'r', '4-1s': 'w', '10-x': 'r' };
     const RINFO = { '1-2s': ['Warning', 'One control exceeds mean ± 2s (inspect further; do not reject alone).'], '1-3s': ['Reject', 'One control exceeds mean ± 3s — random error or large shift.'], '2-2s': ['Reject', 'Two consecutive controls exceed the same mean + 2s or mean − 2s limit — systematic error.'], 'R-4s': ['Reject', 'One control exceeds +2s and the next exceeds −2s (range over 4s) — random error.'], '4-1s': ['Reject', 'Four consecutive controls exceed the same mean + 1s or mean − 1s limit — bias / drift.'], '10-x': ['Reject', 'Ten consecutive controls fall on the same side of the mean — persistent shift.'] };
     const COL = { p3: '#65a30d', p2: '#7c3aed', p1: '#0891b2', m: '#dc2626', m1: '#ea580c', m2: '#2563eb', m3: '#db2777' };
     const uid = () => 'c' + Math.random().toString(36).slice(2, 9);
@@ -93,7 +94,7 @@
     const allC = () => YEARS.flatMap(y => Object.values(DB[y].charts)).filter(c => !c.del);
     function mkChart(o) {
       const yr = parseInt((o.from || today()).slice(0, 4)), sy = Math.min(Math.max(yr, YMIN), NOWY + 1), D = VC.store.get('viro_lj_def', {});
-      return Object.assign({ id: uid(), sy, upd: Date.now(), assay: '', ctl: '', lot: '', inst: D.inst || '', doc: D.doc || '', from: '', to: '', year: String(yr), maxRuns: 30, nEst: 20, cv: 1, mode: 'est', mean: '', sd: '', src: '', rules: Object.fromEntries(RULES.map(r => [r, 1])), runs: [] }, o);
+      return Object.assign({ id: uid(), sy, upd: Date.now(), assay: '', ctl: '', lot: '', inst: D.inst || '', doc: D.doc || '', from: '', to: '', year: String(yr), maxRuns: 30, nEst: 20, cv: 1, mode: 'est', mean: '', sd: '', src: '', rules: Object.fromEntries(RULES.map(r => [r, 1])), sev: { ...DSEV }, runs: [] }, o);
     }
     /* one-time import of the earlier single-chart version */
     (() => { const old = VC.store.get('viro_lj', null); if (!old || !old.rows || VC.store.get('viro_lj_mig', 0)) return; VC.store.set('viro_lj_mig', 1); const rows = old.rows.filter(r => r.v !== ''); if (!rows.length) return; const c = mkChart({ assay: old.test || 'Imported chart', ctl: old.ctl || '', runs: old.rows.map(r => [r.v || '', r.d || '']) }); DB[c.sy].charts[c.id] = c; VC.store.set('viro_lj_y' + c.sy, DB[c.sy]); })();
@@ -134,11 +135,14 @@
     function evalC(c, st) {
       const stat = {}, lab = {}, al = []; if (!(st.ok && !st.prov)) return { stat, lab, al, worst: 0, nw: 0, nr: 0 };
       const P = st.E.map(e => ({ ...e, z: (e.v - st.mean) / st.sd })), R = c.rules, n1 = p => `run ${p.i + 1}`;
+      const SV = Object.assign({}, DSEV, c.sev || {}), L = r => SV[r] === 'w' ? 1 : 2, W = r => L(r) === 1 ? 'WARNING' : 'REJECT';
       const mark = (ps, lvl, rule, msg) => { ps.forEach(p => { stat[p.i] = Math.max(stat[p.i] || 0, lvl); (lab[p.i] = lab[p.i] || new Set()).add(rule); }); al.push({ lvl, rule, msg }); };
-      P.forEach(p => { if (R['1-3s'] && Math.abs(p.z) > 3) mark([p], 2, '1-3s', `1-3s — ${n1(p)} (${f(p.v)}) is beyond ±3 SD. REJECT run.`); else if (R['1-2s'] && Math.abs(p.z) > 2) mark([p], 1, '1-2s', `1-2s — ${n1(p)} (${f(p.v)}) is beyond ±2 SD. Warning: inspect further.`); });
-      for (let k = 1; k < P.length; k++) { const a = P[k - 1], b = P[k]; if (R['2-2s'] && ((a.z > 2 && b.z > 2) || (a.z < -2 && b.z < -2))) mark([a, b], 2, '2-2s', `2-2s — runs ${a.i + 1} and ${b.i + 1} both beyond 2 SD on the same side. REJECT (systematic error).`); if (R['R-4s'] && ((a.z > 2 && b.z < -2) || (a.z < -2 && b.z > 2))) mark([a, b], 2, 'R-4s', `R-4s — runs ${a.i + 1} and ${b.i + 1} span more than 4 SD. REJECT (random error).`); }
-      const run = (len, thr, rule, msg) => { if (!R[rule]) return; for (let k = 0; k + len <= P.length; k++) { const w = P.slice(k, k + len); if (w.every(p => p.z > thr) || w.every(p => p.z < -thr)) { mark(w, 2, rule, `${rule} — runs ${w[0].i + 1} to ${w[len - 1].i + 1} ${msg}`); k += len - 1; } } };
-      run(4, 1, '4-1s', 'all beyond 1 SD on the same side. REJECT (bias / drift).'); run(10, 0, '10-x', 'all on the same side of the mean. REJECT (persistent shift).');
+      P.forEach(p => { if (R['1-3s'] && Math.abs(p.z) > 3) mark([p], L('1-3s'), '1-3s', `1-3s — ${n1(p)} (${f(p.v)}) is beyond ±3 SD. ${W('1-3s')}.`); else if (R['1-2s'] && Math.abs(p.z) > 2) mark([p], L('1-2s'), '1-2s', `1-2s — ${n1(p)} (${f(p.v)}) is beyond ±2 SD. ${W('1-2s')}: inspect further.`); });
+      for (let k = 1; k < P.length; k++) { const a = P[k - 1], b = P[k];
+        if (R['2-2s'] && ((a.z > 2 && b.z > 2) || (a.z < -2 && b.z < -2))) { if (!stat[a.i]) mark([a], 1, '2-2s', `2-2s — run ${a.i + 1} (${f(a.v)}) is beyond 2 SD: warning (first of a possible 2-2s pair).`); mark([b], L('2-2s'), '2-2s', `2-2s — runs ${a.i + 1} and ${b.i + 1} both beyond 2 SD on the same side. ${W('2-2s')} run ${b.i + 1} (systematic error); run ${a.i + 1} stays a warning.`); }
+        if (R['R-4s'] && ((a.z > 2 && b.z < -2) || (a.z < -2 && b.z > 2))) mark([b], L('R-4s'), 'R-4s', `R-4s — runs ${a.i + 1} and ${b.i + 1} span more than 4 SD. ${W('R-4s')} run ${b.i + 1} (random error).`); }
+      const run = (len, thr, rule, msg) => { if (!R[rule]) return; for (let k = 0; k + len <= P.length; k++) { const w = P.slice(k, k + len); if (w.every(p => p.z > thr) || w.every(p => p.z < -thr)) { mark([w[len - 1]], L(rule), rule, `${rule} — runs ${w[0].i + 1} to ${w[len - 1].i + 1} ${msg} ${W(rule)} run ${w[len - 1].i + 1}.`); k += len - 1; } } };
+      run(4, 1, '4-1s', 'all beyond 1 SD on the same side (bias / drift).'); run(10, 0, '10-x', 'all on the same side of the mean (persistent shift).');
       const vals = Object.values(stat); return { stat, lab, al, worst: Math.max(0, ...vals), nw: vals.filter(v => v === 1).length, nr: vals.filter(v => v === 2).length };
     }
     function lock(c, quiet) {
@@ -170,10 +174,11 @@
       });
       if (c.cv !== 0 && st.ok) s += `<text x="${L + 10}" y="${T + 20}" font-size="16" font-weight="900" fill="#111" stroke="#fff" stroke-width="4" paint-order="stroke">CV = ${f(st.sd / st.mean * 100, 1)} %</text>`;
       s += `<text x="${(L + W - R) / 2}" y="${H - 22}" text-anchor="middle" fill="#111" font-size="11.5" font-weight="700">Run number</text>`;
-      const ly = H - 6; s += `<circle cx="${L + 8}" cy="${ly - 4}" r="3.8" fill="#000"/><text x="${L + 16}" y="${ly}" font-size="11">In control</text><polygon points="${L + 98},${ly - 11} ${L + 105},${ly + 1} ${L + 91},${ly + 1}" fill="#f97316"/><text x="${L + 110}" y="${ly}" font-size="11">Warning (1-2s)</text><polygon points="${L + 206},${ly - 12} ${L + 214},${ly - 4} ${L + 206},${ly + 4} ${L + 198},${ly - 4}" fill="#dc2626"/><text x="${L + 220}" y="${ly}" font-size="11">Rejection rule violated</text>${st.prov ? `<text x="${W - R}" y="${ly}" text-anchor="end" font-size="11" fill="#6366f1" font-weight="700">Provisional limits — baseline ${st.nb}/${c.nEst} runs</text>` : ''}</svg>`;
+      const ly = H - 6; s += `<circle cx="${L + 8}" cy="${ly - 4}" r="3.8" fill="#000"/><text x="${L + 16}" y="${ly}" font-size="11">In control</text><polygon points="${L + 98},${ly - 11} ${L + 105},${ly + 1} ${L + 91},${ly + 1}" fill="#f97316"/><text x="${L + 110}" y="${ly}" font-size="11">Warning</text><polygon points="${L + 206},${ly - 12} ${L + 214},${ly - 4} ${L + 206},${ly + 4} ${L + 198},${ly - 4}" fill="#dc2626"/><text x="${L + 220}" y="${ly}" font-size="11">Rejection</text>${st.prov ? `<text x="${W - R}" y="${ly}" text-anchor="end" font-size="11" fill="#6366f1" font-weight="700">Provisional limits — baseline ${st.nb}/${c.nEst} runs</text>` : ''}</svg>`;
       return s;
     }
-    const statusOf = (c, st, ev) => st.prov ? ['n', `ESTABLISHING BASELINE (${st.nb}/${c.nEst} runs)`] : !st.ok ? ['n', 'NO LIMITS'] : ev.nr ? ['r', `OUT OF CONTROL — ${ev.nr} run${ev.nr > 1 ? 's' : ''} rejected`] : ev.nw ? ['w', `WARNING — ${ev.nw} run${ev.nw > 1 ? 's' : ''} beyond 2 SD`] : ['g', 'IN CONTROL'];
+    const SVL = (c, r) => ((c.sev || {})[r] || DSEV[r]) === 'w' ? 'Warning' : 'Reject';
+    const statusOf = (c, st, ev) => st.prov ? ['n', `ESTABLISHING BASELINE (${st.nb}/${c.nEst} runs)`] : !st.ok ? ['n', 'NO LIMITS'] : ev.nr ? ['r', `OUT OF CONTROL — ${ev.nr} run${ev.nr > 1 ? 's' : ''} rejected`] : ev.nw ? ['w', `WARNING — ${ev.nw} run${ev.nw > 1 ? 's' : ''} flagged`] : ['g', 'IN CONTROL'];
     const runTxt = (ev, i) => { const l = ev.stat[i]; return l ? (l === 2 ? 'REJECT ' : 'WARN ') + [...ev.lab[i]].join(',') : 'OK'; };
     /* ---------- library ---------- */
     function saveUI() { VC.store.set('viro_lj_ui', UI); }
@@ -220,7 +225,7 @@
     }
     function nextMonth(c) {
       const d = new Date((c.to || today()) + 'T00:00:00'); d.setDate(d.getDate() + 1); const e = new Date(d.getFullYear(), d.getMonth() + 1, 0), st = stats(c);
-      const n = mkChart({ assay: c.assay, ctl: c.ctl, lot: c.lot, inst: c.inst, doc: c.doc, maxRuns: c.maxRuns, nEst: c.nEst, rules: { ...c.rules }, from: ymd(d), to: ymd(e), year: String(d.getFullYear()), mode: c.mode === 'fixed' ? 'fixed' : 'est', mean: c.mean, sd: c.sd, src: c.mode === 'fixed' ? `${c.src} — carried forward from the chart of ${fmtD(c.from)} to ${fmtD(c.to)}` : '' });
+      const n = mkChart({ assay: c.assay, ctl: c.ctl, lot: c.lot, inst: c.inst, doc: c.doc, maxRuns: c.maxRuns, nEst: c.nEst, rules: { ...c.rules }, sev: { ...(c.sev || DSEV) }, from: ymd(d), to: ymd(e), year: String(d.getFullYear()), mode: c.mode === 'fixed' ? 'fixed' : 'est', mean: c.mean, sd: c.sd, src: c.mode === 'fixed' ? `${c.src} — carried forward from the chart of ${fmtD(c.from)} to ${fmtD(c.to)}` : '' });
       if (c.mode !== 'fixed') { /* baseline not finished: continue establishing on the new chart */ n.runs = []; }
       DB[n.sy].charts[n.id] = n; persist(n.sy); openC(n.id);
     }
@@ -235,8 +240,8 @@
       <div class="row">${inp('eA', 'Assay / pathogen', 'assay')}${inp('eC', 'Control name / level', 'ctl')}${inp('eL', 'Control lot no.', 'lot')}${inp('eI', 'Instrument', 'inst')}</div>
       <div class="row">${inp('eF', 'From', 'from', 'date')}${inp('eT', 'To', 'to', 'date')}${inp('eY', 'Year', 'year')}${inp('eD', 'Document / format no.', 'doc')}<div class="field"><label>Institute name (all printouts)</label><input id="eN" value="${esc(instName())}" /></div></div>
       <div class="row"><div class="field"><label>Runs on this chart</label><input id="eR" type="number" min="10" max="45" value="${c.maxRuns}" /></div><div class="field"><label>Runs used to establish mean &amp; SD</label><input id="eE" type="number" min="5" max="60" value="${c.nEst}" /></div><div class="field"><label>Coefficient of variation</label><label style="display:flex;gap:6px;align-items:center;font-weight:700"><input type="checkbox" id="eCV" ${c.cv !== 0 ? 'checked' : ''} /> Show CV on page, chart and printout</label></div></div>
-      <div class="field"><label>Rules applied (untick any rule your lab does not follow)</label><div class="rules">${RULES.map(r => `<label title="${esc(RINFO[r][1])}"><input type="checkbox" data-r="${r}" ${c.rules[r] ? 'checked' : ''} /> ${r}</label>`).join('')}</div></div>
-      <details style="margin:6px 0"><summary>What do the rules mean?</summary><ul class="hint" style="line-height:1.6">${RULES.map(r => `<li><b>${r}</b> — ${RINFO[r][0]}: ${esc(RINFO[r][1])}</li>`).join('')}</ul></details>
+      <div class="field"><label>Rules applied (untick a rule your lab does not follow; choose whether a violation is a Warning or a Reject)</label><div class="rules">${RULES.map(r => `<label title="${esc(RINFO[r][1])}"><input type="checkbox" data-r="${r}" ${c.rules[r] ? 'checked' : ''} /> ${r}</label><select data-sv="${r}" style="padding:2px 4px;font-size:.8rem;width:auto"><option value="w" ${SVL(c, r) === 'Warning' ? 'selected' : ''}>Warning</option><option value="r" ${SVL(c, r) === 'Reject' ? 'selected' : ''}>Reject</option></select>`).join('')}</div></div>
+      <details style="margin:6px 0"><summary>What do the rules mean?</summary><ul class="hint" style="line-height:1.6">${RULES.map(r => `<li><b>${r}</b> — ${SVL(c, r)}: ${esc(RINFO[r][1])}</li>`).join('')}</ul></details>
       <div class="basis" id="basis"></div><div id="alerts"></div>
       <div class="lay"><div><div class="twrap"><table class="ljt" id="tbl"></table></div></div><div><div class="lim" id="lim"></div><div class="chartbox" id="chart"></div><p class="hint">Black dot = in control · orange ▲ = warning · red ◆ = rejection (rule shown next to the point). Mean and SD are fixed once the baseline runs are complete, so later runs are always judged against the same limits.</p></div></div>`;
       $('ed').querySelectorAll('[data-f]').forEach(e => e.addEventListener('input', () => { c[e.dataset.f] = e.value; if (e.dataset.f === 'doc') { const D = VC.store.get('viro_lj_def', {}); D.doc = e.value; VC.store.set('viro_lj_def', D); } touch(c); updEd(true); }));
@@ -244,6 +249,7 @@
       $('eR').addEventListener('change', () => { c.maxRuns = Math.min(45, Math.max(10, +$('eR').value || 30)); $('eR').value = c.maxRuns; touch(c); tbl(); updEd(); });
       $('eE').addEventListener('change', () => { c.nEst = Math.min(60, Math.max(5, +$('eE').value || 20)); $('eE').value = c.nEst; touch(c); autoLock(c); updEd(); });
       $('eCV').addEventListener('change', () => { c.cv = $('eCV').checked ? 1 : 0; touch(c); updEd(); });
+      $('ed').querySelectorAll('[data-sv]').forEach(e => e.addEventListener('change', () => { c.sev = c.sev || { ...DSEV }; c.sev[e.dataset.sv] = e.value; touch(c); updEd(); }));
       $('ed').querySelectorAll('[data-r]').forEach(e => e.addEventListener('change', () => { c.rules[e.dataset.r] = e.checked ? 1 : 0; touch(c); updEd(); }));
       $('bk').addEventListener('click', backLib); $('pr').addEventListener('click', () => { updEd(true); window.print(); }); $('nx').addEventListener('click', () => nextMonth(c));
       tbl(); updEd();
@@ -277,7 +283,7 @@
       const rh = Math.min(4.6, 128 / (c.maxRuns + 1)), lm = st.ok ? [['Mean', st.mean, 3], ['SD', st.sd, 3], ...(c.cv !== 0 ? [['CV %', st.sd / st.mean * 100, 1]] : []), ['+3SD', st.mean + 3 * st.sd, 3, 'p3'], ['+2SD', st.mean + 2 * st.sd, 3, 'p2'], ['+1SD', st.mean + st.sd, 3, 'p1'], ['−1SD', st.mean - st.sd, 3, 'm1'], ['−2SD', st.mean - 2 * st.sd, 3, 'm2'], ['−3SD', st.mean - 3 * st.sd, 3, 'm3'], ['Runs', st.E.length, 0]] : [];
       const rows = Array.from({ length: c.maxRuns }, (_, i) => { const r = c.runs[i] || ['', '', ''], v = parseFloat(r[0]), has = isFinite(v), l = ev.stat[i] || 0; return `<tr class="${l === 2 ? 'r' : l === 1 ? 'w' : ''}"><td><b>${i + 1}</b></td><td>${esc(fmtD(r[1]))}</td><td>${has ? esc(r[0]) : ''}</td><td class="s">${has && st.ok && !st.prov ? runTxt(ev, i) : ''}</td><td class="act">${esc(r[2] || '')}</td></tr>`; }).join('');
       const hf = [['Assay', c.assay], ['Control / level', c.ctl], ['Lot no.', c.lot], ['Instrument', c.inst], ['From', fmtD(c.from)], ['To', fmtD(c.to)], ['Year', c.year], ['Doc. no.', c.doc]].filter(x => String(x[1] || '').trim() !== '');
-      const used = RULES.filter(r => c.rules[r]).join(', ') || 'none';
+      const used = RULES.filter(r => c.rules[r]).map(r => r + ' (' + SVL(c, r) + ')').join(', ') || 'none';
       $('sheet').style.setProperty('--rh', rh + 'mm');
       $('sheet').innerHTML = `<div class="ph"><div class="inst">${esc(instName())}</div><div class="ttl">QUALITY CONTROL — LEVEY-JENNINGS CHART</div></div>
         <table class="hf"><tr>${hf.map(x => `<th>${x[0]}</th>`).join('')}</tr><tr>${hf.map(x => `<td>${esc(x[1])}</td>`).join('')}</tr></table>
