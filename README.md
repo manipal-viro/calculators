@@ -1,4 +1,4 @@
-# Viro Calculator Suite (PWA)
+# Viro Lab Toolkit (PWA)
 
 A modular, installable Progressive Web App for clinical and molecular virology lab calculations, hosted on GitHub Pages with **network-first** updates.
 

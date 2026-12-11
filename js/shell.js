@@ -1,4 +1,4 @@
-/* Viro Calculator — app shell
+/* Viro Lab Toolkit — app shell
    Desktop (>720px): floating sidebar with every calculator.
    Phone  (<=720px): app header, bottom navigation, "Tools" sheet.
    Also handles the "Install app" button / instructions. */
@@ -64,7 +64,7 @@
       if (standalone()) { el.style.display = 'none'; return; }
       el.style.display = '';
       const btn = el.querySelector('[data-vc-install-btn]'), txt = el.querySelector('[data-vc-install-txt]');
-      if (deferred) { btn.style.display = ''; txt.textContent = 'Install Viro Calculator on this device — opens like a normal app, works offline.'; }
+      if (deferred) { btn.style.display = ''; txt.textContent = 'Install Viro Lab Toolkit on this device — opens like a normal app, works offline.'; }
       else if (isIOS) { btn.style.display = 'none'; txt.innerHTML = 'To install: tap <b>Share</b> <span aria-hidden="true">⎋</span> in Safari, then <b>Add to Home Screen</b>.'; }
       else { btn.style.display = 'none'; txt.innerHTML = 'To install: open the browser menu <b>⋮</b> and choose <b>Install app</b> (or <b>Add to Home screen</b>).'; }
     });
@@ -104,11 +104,11 @@
     side.className = 'vc-side';
     side.setAttribute('aria-label', 'Calculators');
     side.innerHTML =
-      `<a class="vc-side-brand" href="${ROOT}index.html"><img src="${ROOT}icons/icon-192.png" alt="" /><span><b>ViroCalc</b><small>Lab calculator suite</small></span></a>` +
+      `<a class="vc-side-brand" href="${ROOT}index.html"><img src="${ROOT}icons/icon-192.png" alt="" /><span><b>Viro Lab Toolkit</b><small>Calculators, QC &amp; worksheets</small></span></a>` +
       SECTIONS.map(sec => `<div class="vc-side-sec">${esc(sec.t)}</div>` +
         sec.items.map(t => `<a class="vc-link${on(t)}" style="--c:${t.c}" href="${ROOT}${t.f}" title="${esc(t.n)}"><span class="ic">${t.ic}</span><span class="lbl">${esc(t.n)}</span></a>`).join('')).join('') +
       installBlock('vc-install vc-install-side') +
-      acct() + `<div class="vc-side-foot">v5.14</div>`;
+      acct() + `<div class="vc-side-foot">v5.15</div>`;
     body.prepend(side);
 
     /* ----- phone app header ----- */

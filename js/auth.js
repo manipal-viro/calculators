@@ -1,4 +1,4 @@
-/* Viro Calculator — sign-in + department-private cloud data (Firebase Auth + Firestore).
+/* Viro Lab Toolkit — sign-in + department-private cloud data (Firebase Auth + Firestore).
    Calculators work for everyone without login. Synced data (Dengue ODs, viral-load history,
    master-mix protocols) is stored per department at  departments/{dept}/data/{name}
    and only members of that department can read or write it (enforced by firestore.rules). */

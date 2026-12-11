@@ -1,6 +1,6 @@
 /* In-app User Guide — one entry per page (key = file name without .html). */
 window.VC_HELP = {
-  'index': { t: 'Viro Calculator — quick guide',
+  'index': { t: 'Viro Lab Toolkit — quick guide',
     w: 'A set of lab calculators for serology, molecular work, virology and everyday lab maths. Everything works without login.',
     s: ['Pick a calculator from the cards (or use the search box to find one by name).', 'On a phone use the bottom bar; “Tools” opens the full list. On a computer use the sidebar.', 'Open any calculator and tap the ? Help button for a short guide to that page.', 'Sign in (top right) only if you want your department data — Dengue plate ODs, RealStar history and custom master mix protocols — to sync across devices.'],
     k: ['Install the app from your browser menu (Add to Home screen) to use it like a normal app.', 'Calculators never need login; only the synced items do.', 'Only people in your own department can see synced data.'] },

@@ -1,8 +1,8 @@
 {
   "id": "./index.html",
-  "name": "Viro Calculator",
-  "short_name": "ViroCalc",
-  "description": "Calculators for clinical and molecular virology laboratories: ELISA, qPCR, titer, MOI, dilutions and more.",
+  "name": "Viro Lab Toolkit",
+  "short_name": "Viro Toolkit",
+  "description": "Calculators, QC charts, plate layouts and print worksheets for clinical and molecular virology laboratories.",
   "lang": "en",
   "dir": "ltr",
   "start_url": "./index.html",
