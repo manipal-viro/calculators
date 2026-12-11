@@ -122,14 +122,19 @@
     .sheet .plg .pc { text-align: left; } .sheet .plg .pc.ctl { background: #e4e4e4; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .sheet .wc { height: 100%; overflow: hidden; } .sheet .wc b.id { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .sheet .wc i { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .sheet .wc .tl { white-space: nowrap; overflow: hidden; } .sheet .wc .tn { font-size: 5.6pt; line-height: 1.15; color: #222; max-height: 2.4em; overflow: hidden; }
-    .sheet .sp.p3 { padding: 0; } .sheet .p3g { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: repeat(8, minmax(0, 1fr)); width: 100%; height: 100%; border-top: 1px solid #000; border-left: 1px solid #000; }
-    .sheet .p3g > div { border-right: 1px solid #000; border-bottom: 1px solid #000; min-width: 0; min-height: 0; overflow: hidden; padding: .8mm 1.3mm; position: relative; line-height: 1.2; }
-    .sheet .p3g .ctl { background: #e4e4e4; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .sheet .p3g b.id { display: block; font-size: 10.5pt; line-height: 1.1; max-height: 2.2em; overflow: hidden; word-break: break-all; padding-right: 5mm; } .sheet .p3g i { display: block; font-style: normal; font-size: 6.5pt; color: #222; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .sheet .p3g .t3 { display: flex; justify-content: space-between; gap: 1mm; font-size: 6.4pt; white-space: nowrap; overflow: hidden; } .sheet .p3g .t3 b { font-weight: 700; } .sheet .p3g .wl { position: absolute; right: 1mm; top: .4mm; font-size: 5pt; color: #666; }
+    .tabbar { display: flex; gap: 6px; margin: 4px 0 12px; } .tabbar button { padding: 9px 16px; } .tabbar button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .tabhide { display: none !important; }
+    .ctg { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: repeat(8, minmax(0, 1fr)); width: 100%; height: 100%; border-top: 1px solid #000; border-left: 1px solid #000; background: #fff; color: #000; }
+    .ctg > div { border-right: 1px solid #000; border-bottom: 1px solid #000; min-width: 0; min-height: 0; overflow: hidden; padding: .8mm 1.3mm; position: relative; line-height: 1.2; }
+    .ctg b.id { display: block; font-size: 10.5pt; line-height: 1.1; max-height: 2.2em; overflow: hidden; word-break: break-all; padding-right: 5mm; }
+    .ctg .t3 { display: flex; justify-content: space-between; gap: 1mm; font-size: 6.4pt; white-space: nowrap; overflow: hidden; } .ctg .t3 b { font-weight: 700; } .ctg .wl { position: absolute; right: 1mm; top: .4mm; font-size: 5pt; color: #666; }
+    .ctg.d2 .t3 { font-size: 5.6pt; } .ctg.d3 .t3 { font-size: 5pt; } .ctg.d2 b.id, .ctg.d3 b.id { font-size: 9pt; }
+    .ctp { display: flex; flex-direction: column; height: 186mm; } .ctp .cth { display: flex; justify-content: space-between; align-items: baseline; font-size: 13pt; padding-bottom: 1.5mm; margin-bottom: 2mm; border-bottom: 1.5px solid #000; color: #000; } .ctp .ctg { flex: 1; min-height: 0; }
+    #ctSheet { display: none; } .ctprev { height: 640px; min-width: 920px; display: flex; flex-direction: column; } .ctprev .ctg { flex: 1; min-height: 0; }
     @media print {
       @page { size: A4 landscape; margin: 10mm 8mm; }
-      .container > *:not(#sheet) { display: none !important; }
+      body.printct #sheet { display: none !important; } body:not(.printct) #ctSheet { display: none !important; } body.printct #ctSheet { display: block !important; margin: 0 !important; }
+      .container > *:not(#sheet):not(#ctSheet) { display: none !important; }
       #sheet { display: block !important; margin: 0 !important; overflow: visible !important; }
       #sheet .sp { border: 0 !important; margin: 0 !important; page-break-after: always; break-after: page; }
       #sheet .sp:last-child { page-break-after: auto; break-after: auto; }
@@ -149,7 +154,21 @@
       <div class="titles"><h1>Viro Calculator</h1><span class="page-chip">Custom Master Mix</span></div>
     </div>
 
+    <div class="tabbar no-print-x" id="tabBar"><button type="button" id="tabMM" class="on">Master mix &amp; worksheet</button><button type="button" id="tabCT" class="secondary">CT printout</button></div>
+
     <div class="no-print-x" style="margin-bottom:10px"><span class="sync" id="sync">Saved on this device</span></div>
+
+
+    <div id="ctPanel" class="no-print-x" style="display:none">
+      <h2 style="margin-top:4px">CT printout (after the run)</h2>
+      <p class="hint">When the PCR run is finished, copy the result columns from the instrument’s Excel export <b>including the header row</b> (Well Position, Sample Name, Target Name, CT) and paste them below. Wells, sample names, target names and CT values are all read from the pasted data — nothing else has to be set up and no test needs to be selected. One A4 landscape page is printed with only the assay name and date on top.</p>
+      <div class="row"><div class="field"><label for="ctAssay">Assay name</label><input type="text" id="ctAssay" list="ctAssays" placeholder="e.g. Influenza A/B multiplex RT-PCR" /><datalist id="ctAssays"></datalist></div><div class="field" style="max-width:200px"><label for="ctDate">Date</label><input type="date" id="ctDate" /></div><div class="field" style="max-width:170px"><label for="ctDec">CT decimals</label><select id="ctDec"><option value="2">2 (26.82)</option><option value="1">1 (26.8)</option><option value="0">0 (27)</option></select></div></div>
+      <div class="field"><label for="ctRaw">Paste from Excel</label><textarea id="ctRaw" rows="6" placeholder="Well Position&#9;Sample Name&#9;Target Name&#9;CT&#10;A1&#9;NTC&#9;IC&#9;26.8"></textarea></div>
+      <div class="btns" style="margin:8px 0"><button type="button" id="ctPrt">Print CT page (1 page, landscape)</button><button type="button" class="secondary" id="ctClr">Clear</button></div>
+      <div class="hint" id="ctMsg"></div>
+      <div class="sec">Preview</div>
+      <div class="tbl-wrap"><div class="ctprev" id="ctPv"></div></div>
+    </div>
 
     <div class="meth no-print-x">
       <div class="field"><label for="tSel">Test</label><select id="tSel"></select></div>
@@ -169,8 +188,8 @@
     <div class="action-row no-print-x"><button type="button" class="secondary" id="cpy">Copy</button><button type="button" id="prt">Print worksheet (landscape)</button><button type="button" class="secondary" id="prev">Preview sheet</button></div>
 
     <details class="no-print-x" id="pldet" style="margin-top:14px">
-      <summary>Plate layout, sample numbers &amp; CT values</summary>
-      <p class="hint" style="margin-top:8px">Copy sample numbers from Excel and press <b>Ctrl+V</b> in the first “Sample no.” cell — every line fills the next cell down (you can also paste several columns: sample, type, CT values). Wells follow the lab order A1–H1, A2–H2… Plate data stays on this device and is not synced.</p>
+      <summary>Plate layout &amp; sample numbers</summary>
+      <p class="hint" style="margin-top:8px">Copy sample numbers from Excel and press <b>Ctrl+V</b> in the first “Sample no.” cell — every line fills the next cell down (you can also paste two columns: sample, type). Wells follow the lab order A1–H1, A2–H2… Plate data stays on this device and is not synced.</p>
       <div class="sec">Controls</div>
       <div class="cr h"><span>Control</span><span>Count</span><span>Wells (optional — e.g. A1, H8)</span></div>
       <div id="plCtl"></div>
@@ -188,20 +207,13 @@
         <div class="field" style="max-width:340px"><label for="plMode">Reaction format</label><select id="plMode"><option value="auto">Auto (from the dye table)</option><option value="multi">Multiplex — all targets in one well</option><option value="uni">Uniplex — one target per well</option></select></div>
         <div class="field" style="max-width:300px"><label for="plDir">Fill order</label><select id="plDir"><option value="col">Down columns (A1, B1 … H1, A2 …)</option><option value="row">Across rows (A1, A2 … A12, B1 …)</option></select></div>
       </div>
-      <p class="hint">Every cell is a fixed size and holds one target. In <b>uniplex</b> mode each sample (and each control) takes one well per target, in the order of the dye / target table. For several targets in one cell use <b>multiplex</b>, paste the CT values below and print page 3.</p>
+      <p class="hint">Every cell is a fixed size and holds one target. In <b>uniplex</b> mode each sample (and each control) takes one well per target, in the order of the dye / target table. For several targets in one cell use <b>multiplex</b>. CT values are pasted after the run on the <b>CT printout</b> tab.</p>
       <div class="field" style="margin-top:8px"><label for="plBulk">Paste a list here instead (one sample per line)</label><textarea id="plBulk" rows="3" placeholder="AA0001&#10;AA0002&#10;…"></textarea></div>
       <div class="btns" style="margin:8px 0"><button type="button" class="secondary" id="plLoad">Load as samples</button><button type="button" class="secondary" id="plMore">+ 10 rows</button><button type="button" class="secondary" id="plClear" style="color:#991b1b;border-color:#fca5a5">Clear samples &amp; CT</button></div>
       <div class="note err" id="plWarn" style="display:none"></div>
       <div class="tbl-wrap"><table class="tbl pst" id="plTbl"></table></div>
       <div class="sec">Plate preview</div>
       <div class="tbl-wrap"><div class="pvg" id="plPv"></div></div>
-      <div class="sec">CT values from the instrument (Excel)</div>
-      <p class="hint">In Excel select the result columns <b>including the header row</b> (Well Position, Sample Name, Target Name, CT) and press Ctrl+C, then paste here. Values are matched by well and target name, so the Excel order (A1, A2, A3 …) does not matter. Without a header, paste only CT values in plate order A1, A2, A3 … (one column per target, or one value per row in target order).</p>
-      <div class="field"><textarea id="plCt" rows="4" placeholder="Well Position&#9;Sample Name&#9;Target Name&#9;CT&#10;A1&#9;NTC&#9;IC&#9;26.8"></textarea></div>
-      <div class="btns" style="margin:8px 0"><button type="button" id="plCtGo">Apply CT values</button><button type="button" class="secondary" id="plCtClr">Clear pasted CT values</button></div>
-      <div class="hint" id="plCtMsg"></div>
-      <label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;font-size:.9rem"><input type="checkbox" id="plPg3" style="margin-top:3px" /><span>Print <b>page 3</b>: 96 cells only (no header or footer) with sample number in bold and target name + CT in small letters.</span></label>
-      <div id="plCCw"><div class="sec">Control CT values</div><div class="tbl-wrap"><table class="tbl pst" id="plCC"></table></div></div>
     </details>
 
     <details class="no-print-x" id="pdet" style="margin-top:14px">
@@ -261,9 +273,10 @@
       <div class="field" style="margin-top:14px"><label for="eNote">Procedure / notes (shown under the result)</label><textarea id="eNote" placeholder="e.g. Thaw reagents on ice, vortex, spin down. Mix in a clean hood. Dispense 20 µL per well, add 5 µL template."></textarea></div>
     </details>
 
+    <div id="ctSheet" class="ctsheet"></div>
     <div class="sheet" id="sheet"></div>
 
-    <div class="version-tag">Viro Calculator • v5.6</div>
+    <div class="version-tag">Viro Calculator • v5.13</div>
   </div>
 
   <script>
@@ -393,13 +406,13 @@
       return { map, warn, ctl, sw, nS: smp.length, uni, mult };
     }
     let plSig = '';
-    const plFields = () => (PL().same ? [] : ['t']).reduce((a, f) => a.concat(f), ['n']).concat(tgNames().map((_, i) => 'c' + i));
+    const plFields = () => PL().same ? ['n'] : ['n', 't'];
     const setF = (x, f, v) => { if (f === 'n' || f === 't') x[f] = v; else x.c[+f.slice(1)] = v; };
     const getF = (x, f) => f === 'n' || f === 't' ? (x[f] || '') : (x.c[+f.slice(1)] || '');
     function rowHTML(i) {
       const P = PL(), x = P.s[i], tg = tgNames();
       return `<tr data-r="${i}"><td>${i + 1}</td><td class="pw" id="pw${i}"></td><td><input type="text" data-r="${i}" data-f="n" value="${esc(x.n)}" autocomplete="off" /></td>` + (P.same ? '' : `<td><input type="text" data-r="${i}" data-f="t" value="${esc(x.t)}" autocomplete="off" /></td>`) +
-        tg.map((_, k) => `<td><input type="text" inputmode="decimal" data-r="${i}" data-f="c${k}" value="${esc(x.c[k] || '')}" autocomplete="off" /></td>`).join('') + '</tr>';
+        '</tr>';
     }
     function bindRow(tr) {
       tr.querySelectorAll('input[data-f]').forEach(inp => {
@@ -411,8 +424,8 @@
     function addRows(k) { const P = PL(), tb = $('plTbl').querySelector('tbody'); for (let j = 0; j < k; j++) { P.s.push(blankS()); tb.insertAdjacentHTML('beforeend', rowHTML(P.s.length - 1)); bindRow(tb.lastElementChild); } }
     function plRender() {
       const P = PL(), tg = tgNames();
-      $('plSame').checked = P.same; $('plType').value = P.stype; $('plType').style.display = P.same ? '' : 'none'; $('plFillH').checked = P.fillH; $('plGap').value = String(P.gap || 0); $('plCol').checked = !!P.colSkip; $('plMode').value = P.mode || 'auto'; $('plDir').value = P.dir || 'col'; $('plPg3').checked = !!P.pg3;
-      $('plTbl').innerHTML = `<thead><tr><th>#</th><th>Well</th><th>Sample no.</th>${P.same ? '' : '<th>Type</th>'}${tg.map(x => `<th>CT ${esc(x)}</th>`).join('')}</tr></thead><tbody>${P.s.map((_, i) => rowHTML(i)).join('')}</tbody>`;
+      $('plSame').checked = P.same; $('plType').value = P.stype; $('plType').style.display = P.same ? '' : 'none'; $('plFillH').checked = P.fillH; $('plGap').value = String(P.gap || 0); $('plCol').checked = !!P.colSkip; $('plMode').value = P.mode || 'auto'; $('plDir').value = P.dir || 'col';
+      $('plTbl').innerHTML = `<thead><tr><th>#</th><th>Well</th><th>Sample no.</th>${P.same ? '' : '<th>Type</th>'}</tr></thead><tbody>${P.s.map((_, i) => rowHTML(i)).join('')}</tbody>`;
       $('plTbl').querySelectorAll('tbody tr').forEach(bindRow);
       const names = { ntc: 'NTC / NC', pc: 'PC', iqc: 'IQC', std: 'Standards' };
       $('plCtl').innerHTML = ['ntc', 'pc', 'iqc', 'std'].map(k => { const c = P.ctl[k]; return `<div class="cr"><label><input type="checkbox" data-ck="${k}" ${c.on ? 'checked' : ''} /> ${names[k]}</label><input type="number" min="1" max="96" data-cn="${k}" value="${c.cnt}" ${c.on ? '' : 'disabled'} aria-label="${names[k]} count" /><input type="text" data-cw="${k}" value="${esc(c.w)}" placeholder="${k === 'ntc' ? 'auto → A1' : k === 'std' ? 'auto, or e.g. A1, B1, C1' : 'auto — after the samples'}" ${c.on ? '' : 'disabled'} /></div>`; }).join('');
@@ -433,20 +446,13 @@
       P.s.forEach((_, i) => { const c = $('pw' + i); if (c) c.textContent = L.sw[i] || ''; });
       const w = $('plWarn'); w.style.display = L.warn.length ? '' : 'none'; w.textContent = L.warn.join(' ');
       $('plPv').innerHTML = '<div class="h"></div>' + Array.from({ length: 12 }, (_, i) => `<div class="h">${i + 1}</div>`).join('') + 'ABCDEFGH'.split('').map(r => `<div class="h">${r}</div>${Array.from({ length: 12 }, (_, c) => { const o = L.map[r + (c + 1)]; return o ? `<div class="${o.kind === 's' ? 's' : 'c'}" title="${esc(o.label + (o.target ? ' · ' + o.target : ''))}">${esc(o.label)}${o.target ? `<small>${esc(o.target)}</small>` : ''}</div>` : '<div></div>'; }).join('')}`).join('');
-      const sig = JSON.stringify(L.ctl.map(c => c.label + c.w)) + '|' + tg.join(',') + '|' + L.uni;
-      $('plCCw').style.display = tg.length && L.ctl.length ? '' : 'none';
-      if (tg.length && L.ctl.length && sig !== plSig) {
-        plSig = sig;
-        $('plCC').innerHTML = `<thead><tr><th>Control</th><th>Well</th>${tg.map(x => `<th>CT ${esc(x)}</th>`).join('')}</tr></thead><tbody>${L.ctl.map(c => `<tr><td><b>${esc(c.label)}</b></td><td class="pw">${c.ws && c.ws.length > 1 ? c.ws[0] + '–' + c.ws[c.ws.length - 1] : c.w}</td>${tg.map((_, k) => `<td><input type="text" inputmode="decimal" data-cl="${esc(c.label)}" data-k="${k}" value="${esc((P.cc[c.label] || [])[k] || '')}" /></td>`).join('')}</tr>`).join('')}</tbody>`;
-        $('plCC').querySelectorAll('input[data-cl]').forEach(i => i.addEventListener('input', () => { const P2 = PL(); (P2.cc[i.dataset.cl] = P2.cc[i.dataset.cl] || [])[+i.dataset.k] = i.value; plSave(); draw(); }));
-      }
       plSave();
     }
     function plEnsure() {
       const P = PL(), sig = T().id + '|' + tgNames().join('\u0001') + '|' + uniOn(P) + '|' + P.dir;
       if (sig !== plEnsure.sig) { plEnsure.sig = sig; plSig = ''; plRender(); plUpdate(); }
       const tg = tgNames(), us = T().id + '|' + tg.join(',');
-      if (uniOn(P) && tg.length > 1 && P.uniSig !== us) { P.uniSig = us; plSave(); setTimeout(() => alert('Only one target can be added in one cell.\n\nIn uniplex mode every sample and control is placed in ' + tg.length + ' consecutive wells — one well for each target (' + tg.join(', ') + ').\n\nTo see all targets of a sample in a single cell, choose “Multiplex”, paste the CT values from Excel and print page 3.'), 30); }
+      if (uniOn(P) && tg.length > 1 && P.uniSig !== us) { P.uniSig = us; plSave(); setTimeout(() => alert('Only one target can be added in one cell.\n\nIn uniplex mode every sample and control is placed in ' + tg.length + ' consecutive wells — one well for each target (' + tg.join(', ') + ').\n\nTo see all targets of a sample in a single cell, choose “Multiplex”. CT values are pasted after the run on the “CT printout” tab.'), 30); }
     }
     $('plSame').addEventListener('change', () => { const P = PL(); P.same = $('plSame').checked; plRender(); plUpdate(); draw(); });
     $('plType').addEventListener('input', () => { PL().stype = $('plType').value; plUpdate(); draw(); });
@@ -455,33 +461,8 @@
     $('plFillH').addEventListener('change', () => { PL().fillH = $('plFillH').checked; plUpdate(); draw(); });
     $('plMode').addEventListener('change', () => { const P = PL(); P.mode = $('plMode').value; P.uniSig = ''; plEnsure.sig = ''; draw(); });
     $('plDir').addEventListener('change', () => { PL().dir = $('plDir').value; plEnsure.sig = ''; draw(); });
-    $('plPg3').addEventListener('change', () => { PL().pg3 = $('plPg3').checked; plSave(); draw(); });
-    function ctParse(raw) {
-      const rows = raw.replace(/\r/g, '').split('\n').map(l => l.split('\t').map(x => x.trim())).filter(r => r.some(x => x !== ''));
-      if (!rows.length) return { err: 'Nothing to apply — paste the CT values first.' };
-      const tnm = tgNames(), nt = tnm.length, ct = {}, sn = {}; let cnt = 0, und = 0, mode = 'plain';
-      const add = (w, t, v) => { (ct[w] = ct[w] || []).push([t, v]); cnt++; if (/^undet/i.test(v)) und++; };
-      const hi = rows.findIndex(r => r.some(c => /^well position$/i.test(c)) && r.some(c => /^(ct|cq|cp)$/i.test(c)));
-      if (hi >= 0) {
-        mode = 'export'; const h = rows[hi].map(c => c.toLowerCase()), iw = h.indexOf('well position'), is = h.indexOf('sample name'), it = h.findIndex(c => c === 'target name' || c === 'target' || c === 'detector'), ic = h.findIndex(c => c === 'ct' || c === 'cq' || c === 'cp');
-        rows.slice(hi + 1).forEach(r => { const w = (r[iw] || '').toUpperCase(); if (!WELLS.includes(w)) return; if (is >= 0 && r[is]) sn[w] = r[is]; add(w, it >= 0 ? (r[it] || '') : '', r[ic] || ''); });
-      } else {
-        const cols = Math.max(...rows.map(r => r.length)), cl = rows.map(r => r.map(x => x.replace(',', '.')));
-        if (cols >= 2) cl.forEach((r, i) => { if (i < 96) r.slice(0, Math.max(nt, 1)).forEach((v, k) => { if (v !== '') add(WROW[i], tnm[k] || '', v); }); });
-        else { const per = uniOn(PL()) ? 1 : Math.max(nt, 1); cl.forEach((r, i) => { const w = WROW[Math.floor(i / per)]; if (w && r[0] !== '') add(w, per > 1 ? (tnm[i % per] || '') : (uniOn(PL()) ? '' : (tnm[0] || '')), r[0]); }); }
-      }
-      Object.keys(ct).forEach(w => { const ix = t => { const k = tnm.findIndex(x => normN(x) === normN(t)); return k < 0 ? 999 : k; }; ct[w] = ct[w].map((e, i) => ({ e, i })).sort((a, b) => ix(a.e[0]) - ix(b.e[0]) || a.i - b.i).map(o => o.e); });
-      return { ct, sn, cnt, und, mode, wells: Object.keys(ct).length };
-    }
-    $('plCtGo').addEventListener('click', () => {
-      const r = ctParse($('plCt').value), m = $('plCtMsg'); if (r.err) { m.textContent = r.err; return; }
-      if (!r.cnt) { m.textContent = 'No CT values were recognised. Include the header row (Well Position … CT) or paste CT values only.'; return; }
-      const P = PL(); P.ct = r.ct; P.sn = r.sn; if (!P.pg3) { P.pg3 = true; $('plPg3').checked = true; } plSave();
-      m.textContent = `Applied ${r.cnt} CT values for ${r.wells} wells (${r.mode === 'export' ? 'matched by well and target name' : 'plate order A1, A2, A3 …'}); ${r.und} are “Undetermined”. Page 3 will be printed with the worksheet.`; draw();
-    });
-    $('plCtClr').addEventListener('click', () => { const P = PL(); P.ct = {}; P.sn = {}; $('plCt').value = ''; $('plCtMsg').textContent = 'Pasted CT values cleared.'; plSave(); draw(); });
     $('plMore').addEventListener('click', () => addRows(10));
-    $('plClear').addEventListener('click', () => { if (!confirm('Clear all sample numbers and CT values for this test?')) return; const P = PL(); P.s = Array.from({ length: 8 }, blankS); P.cc = {}; plSig = ''; plRender(); plUpdate(); draw(); });
+    $('plClear').addEventListener('click', () => { if (!confirm('Clear all sample numbers for this test?')) return; const P = PL(); P.s = Array.from({ length: 8 }, blankS); P.cc = {}; plSig = ''; plRender(); plUpdate(); draw(); });
     $('plLoad').addEventListener('click', () => {
       const raw = $('plBulk').value.replace(/\r/g, '').replace(/\n+$/, ''); if (!raw.trim()) return;
       const P = PL(), fl = plFields(); P.s = [];
@@ -529,28 +510,17 @@
       const tg = t.targets.filter(x => x.n || x.dye || x.q || x.sz), tn = tg.length ? tg : [{ n: '' }];
       const hd = `<div class="h2"><div class="lab">${esc(DET.lab)}</div><div class="assay">${esc(t.name)}</div><div class="cat">${esc(DET.cat)}</div></div>`;
       const ft = pg => pg === 2 ? `<div class="f2"><span></span><span class="mid">Page 2 of 2</span><span></span></div>` : `<div class="f2"><span>Date: <b>${esc(DET.date || today)}</b></span><span class="mid">Page ${pg} of 2</span><span>Test ID: <b class="ul">${esc(DET.tid || '')}&nbsp;</b></span></div>`;
-      const P = PL(), lay = plLayout(P), tnm = tgNames(), NP = P.pg3 ? 3 : 2;
-      const ft2 = pg => pg === 2 ? `<div class="f2"><span></span><span class="mid">Page 2 of ${NP}</span><span></span></div>` : `<div class="f2"><span>Date: <b>${esc(DET.date || today)}</b></span><span class="mid">Page ${pg} of ${NP}</span><span>Test ID: <b class="ul">${esc(DET.tid || '')}&nbsp;</b></span></div>`;
-      const fmtCT = v => { v = String(v == null ? '' : v).trim(); if (/^undet/i.test(v)) return 'Und.'; return /^-?\d+(\.\d+)?$/.test(v) ? (+v).toFixed(2) : v; };
-      const valsOf = o => o.kind === 's' ? (o.ct || []) : (P.cc[o.label] || []);
+      const P = PL(), lay = plLayout(P), tnm = tgNames();
+      const ft2 = pg => pg === 2 ? `<div class="f2"><span></span><span class="mid">Page 2 of 2</span><span></span></div>` : `<div class="f2"><span>Date: <b>${esc(DET.date || today)}</b></span><span class="mid">Page ${pg} of 2</span><span>Test ID: <b class="ul">${esc(DET.tid || '')}&nbsp;</b></span></div>`;
       const pcell = w => {
         const o = lay.map[w]; if (!o) return '<div class="pc"></div>';
         let line = '';
-        if (o.target !== undefined) line = `<div class="tl"><span>${esc(o.target)}</span><b>${esc(fmtCT(valsOf(o)[o.tIdx]))}</b></div>`;
-        else if (tnm.length === 1) line = `<div class="tl"><span>${esc(tnm[0])}</span><b>${esc(fmtCT(valsOf(o)[0]))}</b></div>`;
+        if (o.target !== undefined) line = `<div class="tl"><span>${esc(o.target)}</span></div>`;
+        else if (tnm.length === 1) line = `<div class="tl"><span>${esc(tnm[0])}</span></div>`;
         else if (tnm.length > 1) line = `<div class="tn">${tnm.map(esc).join(' · ')}</div>`;
         return `<div class="pc${o.kind === 's' ? '' : ' ctl'}"><div class="wc"><b class="id">${esc(o.label)}</b>${o.kind === 's' && o.type ? `<i>${esc(o.type)}</i>` : ''}${line}</div></div>`;
       };
       const plate = '<div class="plg"><div class="ph"></div>' + Array.from({ length: 12 }, (_, i) => `<div class="ph">${i + 1}</div>`).join('') + 'ABCDEFGH'.split('').map(r => `<div class="ph">${r}</div>${Array.from({ length: 12 }, (_, c) => pcell(r + (c + 1))).join('')}`).join('') + '</div>';
-      const p3cell = w => {
-        const o = lay.map[w], pasted = (P.ct || {})[w], fs = (P.sn || {})[w];
-        if (!o && !fs) return '<div></div>';
-        let lines = [];
-        if (pasted && pasted.length) lines = pasted.map(e => [e[0] || (o && o.target) || '', e[1]]);
-        else if (o) { const v = valsOf(o); lines = o.target !== undefined ? [[o.target, v[o.tIdx]]] : tnm.map((nm, i) => [nm, v[i]]); }
-        return `<div class="${o && o.kind !== 's' ? 'ctl' : ''}"><span class="wl">${w}</span><b class="id">${esc(o ? o.label : fs)}</b>${o && o.kind === 's' && o.type ? `<i>${esc(o.type)}</i>` : ''}${lines.map(l => `<div class="t3"><span>${esc(l[0])}</span><b>${esc(fmtCT(l[1]))}</b></div>`).join('')}</div>`;
-      };
-      const plate3 = '<div class="p3g">' + 'ABCDEFGH'.split('').map(r => Array.from({ length: 12 }, (_, c) => p3cell(r + (c + 1))).join('')).join('') + '</div>';
       const rtab = (c, lbl) => {
         const has = c.tot > 0, v = x => has && x !== 0 ? f4(x) : '', vs = x => has && c.scale && x !== 0 ? f4(x * c.scale) : '';
         const hdr = c.rx ? `${c.rx} rxn${n(c.r.ovg) ? ' (+' + fmt(n(c.r.ovg), 3) + '%)' : ''}` : '(N+1 = _X)';
@@ -584,8 +554,7 @@
         `<div class="gx" style="margin-top:5mm;grid-template-columns:repeat(${groups.length + 1},minmax(0,1fr))">${groups.map(g => `<div><div class="sec2">Cycling${gl(g) ? ' — ' + esc(gl(g)) : ''}</div>${cyt(g.r, '')}</div>`).join('')}<div>${dyeT}</div></div>` :
         `<div class="c2"><div><div class="sec2">Master mix</div>${mmH}</div><div><div class="sec2">Cycling condition</div>${cyt(cs[0].r, '')}<div class="sec2" style="margin-top:7mm">${conv ? 'Targets' : 'Dye'}</div>${dye}</div></div>`;
       const p2 = `<div class="sp ${nest ? 'nest' : ''}">${hd}${body}${ft2(2)}</div>`;
-      $('sheet').innerHTML = p1 + p2 + (P.pg3 ? `<div class="sp p3">${plate3}</div>` : '');
-      $('prt').textContent = 'Print worksheet (' + NP + ' pages, landscape)';
+      $('sheet').innerHTML = p1 + p2;
     }
 
     /* ---------- editor ---------- */
@@ -654,7 +623,63 @@
     $('tDel').addEventListener('click', () => { if (D.tests.length < 2) { alert('Keep at least one test.'); return; } if (!confirm('Delete test “' + T().name + '”? (also on your other devices)')) return; D.tests = D.tests.filter(t => t.id !== D.cur); D.cur = D.tests[0].id; ed = 1; save(); fillSel(); loadEditor(); draw(); });
     $('rAdd').addEventListener('click', () => { cur().extra.push({ n: '', v: '' }); touch(); loadEditor(); draw(); });
     $('cpy').addEventListener('click', () => VC.copy(window._txt || '', $('cpy')));
-    $('prt').addEventListener('click', () => { draw(); window.print(); });
+    /* ---------- CT printout tab (independent of the worksheet) ---------- */
+    const CTK = 'viro_ct_page', ctS = Object.assign({ assay: '', date: '', raw: '', dec: '2' }, VC.store.get(CTK, {}));
+    const ctSave = () => VC.store.set(CTK, ctS);
+    const normW = w => { const m = String(w || '').trim().toUpperCase().match(/^([A-H])0*(\d{1,2})$/); return m && +m[2] >= 1 && +m[2] <= 12 ? m[1] + (+m[2]) : ''; };
+    const CTRE = /^(ct|cq|cp|c\(t\)|ct value|cq value)$/i, WRE = /^(well position|well pos\.?|position)$/i;
+    function ctParse(raw) {
+      const lines = raw.replace(/\r/g, '').split('\n').filter(l => l.trim() !== '');
+      if (!lines.length) return { err: 'Paste the results copied from Excel first.' };
+      const sep = lines.some(l => l.includes('\t')) ? '\t' : lines.some(l => l.includes(';')) ? ';' : ',', rows = lines.map(l => l.split(sep).map(x => x.trim().replace(/^"(.*)"$/, '$1').trim()));
+      const isCt = v => /^(undetermined|undet\.?|n\/a)$/i.test(v) || /^-?\d+([.,]\d+)?(e[+-]?\d+)?$/i.test(v);
+      const hi = rows.findIndex(r => r.some(c => CTRE.test(c)) && r.some(c => WRE.test(c) || /^well$/i.test(c)));
+      let iw = -1, is = -1, it = -1, ic = -1, body;
+      if (hi >= 0) {
+        const h = rows[hi]; iw = h.findIndex(c => WRE.test(c)); if (iw < 0) iw = h.findIndex(c => /^well$/i.test(c));
+        is = h.findIndex(c => /^(sample name|sample|sample id|sample no\.?|sample number)$/i.test(c)); it = h.findIndex(c => /^(target name|target|detector|detector name|assay)$/i.test(c)); ic = h.findIndex(c => CTRE.test(c)); body = rows.slice(hi + 1);
+      } else {
+        body = rows; const nc = Math.max(...rows.map(r => r.length)), col = k => rows.map(r => r[k] || '').filter(Boolean), frac = (k, f) => { const c = col(k); return c.length ? c.filter(f).length / c.length : 0; };
+        for (let k = 0; k < nc; k++) if (iw < 0 && frac(k, v => !!normW(v)) > .6) iw = k;
+        for (let k = nc - 1; k >= 0; k--) if (ic < 0 && k !== iw && frac(k, isCt) > .6) { ic = k; break; }
+        const tx = []; for (let k = 0; k < nc; k++) if (k !== iw && k !== ic && col(k).length && frac(k, v => /[A-Za-z]/.test(v) && !/^(true|false)$/i.test(v)) > .5) tx.push(k);
+        if (tx.length >= 2) { is = tx[0]; it = tx[1]; } else if (tx.length === 1) it = tx[0];
+      }
+      if (iw < 0 || ic < 0) return { err: 'The Well Position and CT columns were not found. Copy the result columns from Excel including the header row (Well Position, Sample Name, Target Name, CT).' };
+      const cells = {}; let cnt = 0, und = 0;
+      body.forEach(r => { const w = normW(r[iw]); if (!w) return; const o = cells[w] = cells[w] || { sn: '', ln: [] }; const sn = is >= 0 ? (r[is] || '') : ''; if (sn && !o.sn) o.sn = sn; const v = String(r[ic] || '').replace(',', '.'); o.ln.push([it >= 0 ? (r[it] || '') : '', v]); cnt++; if (/undet/i.test(v)) und++; });
+      Object.keys(cells).forEach(w => { const o = cells[w]; if (!o.sn && !o.ln.some(l => /^-?\d/.test(l[1]))) delete cells[w]; });
+      const wells = Object.keys(cells).length; if (!wells) return { err: 'No wells with a sample name or a CT value were found in the pasted data.' };
+      return { cells, cnt, und, wells, hdr: hi >= 0 };
+    }
+    const ctFmt = (v, d) => { v = String(v == null ? '' : v).trim(); if (/^undet/i.test(v)) return 'Und.'; return /^-?\d+(\.\d+)?$/.test(v) ? (+v).toFixed(d) : v; };
+    function ctGrid(res, d) {
+      const mx = res ? Math.max(0, ...Object.values(res.cells).map(o => o.ln.length)) : 0, dens = mx > 6 ? ' d3' : mx > 4 ? ' d2' : '';
+      return `<div class="ctg${dens}">` + 'ABCDEFGH'.split('').map(r => Array.from({ length: 12 }, (_, c) => { const w = r + (c + 1), o = res && res.cells[w]; return o ? `<div><span class="wl">${w}</span><b class="id">${esc(o.sn || '—')}</b>${o.ln.map(l => `<div class="t3"><span>${esc(l[0])}</span><b>${esc(ctFmt(l[1], d))}</b></div>`).join('')}</div>` : '<div></div>'; }).join('')).join('') + '</div>';
+    }
+    const fmtDate = v => v ? v.split('-').reverse().join('-') : '';
+    let ctRes = null;
+    function ctRender(msgOnly) {
+      const m = $('ctMsg'), raw = $('ctRaw').value; ctRes = null;
+      if (raw.trim()) { const r = ctParse(raw); if (r.err) m.textContent = r.err; else { ctRes = r; m.textContent = `Read ${r.cnt} results for ${r.wells} wells${r.hdr ? '' : ' (columns detected automatically — a header row is safer)'}; ${r.und} are “Undetermined”.`; } } else m.textContent = '';
+      const d = +ctS.dec || 0;
+      $('ctPv').innerHTML = ctGrid(ctRes, d);
+      $('ctSheet').innerHTML = `<div class="ctp"><div class="cth"><b>${esc(ctS.assay)}</b><span>Date: ${esc(fmtDate(ctS.date))}</span></div>${ctGrid(ctRes, d)}</div>`;
+    }
+    function setTab(k) {
+      const ct = k === 'ct'; $('tabMM').className = ct ? 'secondary' : 'on'; $('tabCT').className = ct ? 'on' : 'secondary'; $('ctPanel').style.display = ct ? '' : 'none';
+      const keep = new Set([$('tabBar'), $('ctPanel'), $('sheet'), $('ctSheet')]); document.querySelectorAll('.container > *').forEach(el => { if (keep.has(el) || el.classList.contains('back-link') || el.classList.contains('page-head')) return; el.classList.toggle('tabhide', ct); });
+      if (ct) ctRender();
+    }
+    $('tabMM').addEventListener('click', () => setTab('mm')); $('tabCT').addEventListener('click', () => setTab('ct'));
+    $('ctAssay').value = ctS.assay; $('ctDate').value = ctS.date || new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10); ctS.date = $('ctDate').value; $('ctRaw').value = ctS.raw; $('ctDec').value = ctS.dec;
+    $('ctAssays').innerHTML = D.tests.map(t => `<option value="${esc(t.name || '')}">`).join('');
+    [['ctAssay', 'assay'], ['ctDate', 'date'], ['ctDec', 'dec']].forEach(([id, k]) => $(id).addEventListener('input', () => { ctS[k] = $(id).value; ctSave(); ctRender(); }));
+    let ctT = null; $('ctRaw').addEventListener('input', () => { ctS.raw = $('ctRaw').value; clearTimeout(ctT); ctT = setTimeout(() => { ctSave(); ctRender(); }, 250); });
+    $('ctClr').addEventListener('click', () => { $('ctRaw').value = ''; ctS.raw = ''; ctSave(); ctRender(); });
+    $('ctPrt').addEventListener('click', () => { ctRender(); if (!ctRes) { alert($('ctMsg').textContent || 'Paste the results from Excel first.'); return; } document.body.classList.add('printct'); setTimeout(() => window.print(), 50); });
+    window.addEventListener('afterprint', () => document.body.classList.remove('printct'));
+    $('prt').addEventListener('click', () => { document.body.classList.remove('printct'); draw(); window.print(); });
     $('prev').addEventListener('click', () => { const s = $('sheet'); s.classList.toggle('show'); $('prev').textContent = s.classList.contains('show') ? 'Hide preview' : 'Preview sheet'; if (s.classList.contains('show')) s.scrollIntoView({ behavior: 'smooth' }); });
     [['dLab', 'lab'], ['dCat', 'cat'], ['dDate', 'date'], ['dTid', 'tid']].forEach(([id, k]) => { $(id).value = DET[k]; $(id).addEventListener('input', () => { DET[k] = $(id).value; VC.store.set('viro_sheet_det', DET); draw(); }); });
     $('rxn').value = VC.store.get(KEY + '_rxn', '');
