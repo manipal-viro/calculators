@@ -126,10 +126,10 @@
     .tabhide { display: none !important; }
     .ctg { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: repeat(8, minmax(0, 1fr)); width: 100%; height: 100%; border-top: 1px solid #000; border-left: 1px solid #000; background: #fff; color: #000; }
     .ctg > div { border-right: 1px solid #000; border-bottom: 1px solid #000; min-width: 0; min-height: 0; overflow: hidden; padding: .8mm 1.3mm; position: relative; line-height: 1.2; }
-    .ctg b.id { display: block; font-size: 10.5pt; line-height: 1.1; max-height: 2.2em; overflow: hidden; word-break: break-all; padding-right: 5mm; }
-    .ctg .t3 { display: flex; justify-content: space-between; gap: 1mm; font-size: 6.4pt; white-space: nowrap; overflow: hidden; } .ctg .t3 b { font-weight: 700; } .ctg .wl { position: absolute; right: 1mm; top: .4mm; font-size: 5pt; color: #666; }
-    .ctg.d2 .t3 { font-size: 5.6pt; } .ctg.d3 .t3 { font-size: 5pt; } .ctg.d2 b.id, .ctg.d3 b.id { font-size: 9pt; }
-    .ctp { display: flex; flex-direction: column; height: 186mm; } .ctp .cth { display: flex; justify-content: space-between; align-items: baseline; font-size: 13pt; padding-bottom: 1.5mm; margin-bottom: 2mm; border-bottom: 1.5px solid #000; color: #000; } .ctp .ctg { flex: 1; min-height: 0; }
+    .ctg b.id { display: block; font-size: 7.6pt; line-height: 1.1; max-height: 2.2em; overflow: hidden; word-break: break-all; padding-right: 0; white-space: nowrap; max-height: none; }
+    .ctg .t3 { display: flex; justify-content: space-between; gap: 1mm; font-size: 6.4pt; white-space: nowrap; overflow: hidden; } .ctg .t3 b { font-weight: 700; } .ctg .wl { display: none; position: absolute; right: 1mm; top: .4mm; font-size: 5pt; color: #666; }
+    .ctg.d2 .t3 { font-size: 5.6pt; } .ctg.d3 .t3 { font-size: 5pt; } .ctg.d2 b.id { font-size: 6.8pt; } .ctg.d3 b.id { font-size: 6pt; }
+    .ctp { display: flex; flex-direction: column; height: 186mm; } .ctp .ctf { margin-top: 2mm; padding-top: 1.5mm; border-top: 1px solid #000; font-size: 11pt; color: #000; } .ctp .cth { display: flex; justify-content: space-between; align-items: baseline; font-size: 13pt; padding-bottom: 1.5mm; margin-bottom: 2mm; border-bottom: 1.5px solid #000; color: #000; } .ctp .ctg { flex: 1; min-height: 0; }
     #ctSheet { display: none; } .ctprev { height: 640px; min-width: 920px; display: flex; flex-direction: column; } .ctprev .ctg { flex: 1; min-height: 0; }
     @media print {
       @page { size: A4 landscape; margin: 10mm 8mm; }
@@ -276,7 +276,7 @@
     <div id="ctSheet" class="ctsheet"></div>
     <div class="sheet" id="sheet"></div>
 
-    <div class="version-tag">Viro Calculator • v5.13</div>
+    <div class="version-tag">Viro Calculator • v5.14</div>
   </div>
 
   <script>
@@ -664,7 +664,7 @@
       if (raw.trim()) { const r = ctParse(raw); if (r.err) m.textContent = r.err; else { ctRes = r; m.textContent = `Read ${r.cnt} results for ${r.wells} wells${r.hdr ? '' : ' (columns detected automatically — a header row is safer)'}; ${r.und} are “Undetermined”.`; } } else m.textContent = '';
       const d = +ctS.dec || 0;
       $('ctPv').innerHTML = ctGrid(ctRes, d);
-      $('ctSheet').innerHTML = `<div class="ctp"><div class="cth"><b>${esc(ctS.assay)}</b><span>Date: ${esc(fmtDate(ctS.date))}</span></div>${ctGrid(ctRes, d)}</div>`;
+      $('ctSheet').innerHTML = `<div class="ctp"><div class="cth"><b>${esc(ctS.assay)}</b><span>Date: ${esc(fmtDate(ctS.date))}</span></div>${ctGrid(ctRes, d)}<div class="ctf">Verified By:</div></div>`;
     }
     function setTab(k) {
       const ct = k === 'ct'; $('tabMM').className = ct ? 'secondary' : 'on'; $('tabCT').className = ct ? 'on' : 'secondary'; $('ctPanel').style.display = ct ? '' : 'none';
