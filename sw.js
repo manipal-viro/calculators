@@ -1,6 +1,6 @@
 // Network-first service worker: always tries the live site first (so GitHub Pages
 // updates show up immediately) and falls back to the cache when offline.
-const CACHE_NAME = 'viro-calc-v5.12';
+const CACHE_NAME = 'viro-calc-v5.13';
 const ASSETS = [
   './',
   './index.html',
