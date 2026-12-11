@@ -27,7 +27,7 @@ window.VC_HELP = {
 
   'pooling-dorfman': { t: 'Sample Pooling (Dorfman)',
     w: 'Finds the best pool size and shows how many tests you save when many samples are expected to be negative.',
-    s: ['Enter the expected prevalence (%).', 'Enter the number of samples you have.', 'Read the best pool size, expected number of reactions and the saving compared with testing one by one.', 'Check the table of pool sizes to compare options.'],
+    s: ['Enter the expected prevalence (%).', 'Enter the number of samples you have.', 'Read the best pool size, expected number of reactions and the saving compared with testing one by one.', 'Check the table of pool sizes to compare options.', 'Pool list tab: paste sample numbers from Excel, set pool size and Pool start no., then print (A4 landscape, up to 20 pools per page).'],
     k: ['Pooling works best at low prevalence (below about 10–15 %).', 'Very large pools can lose sensitivity because of dilution — confirm with your validated method.'] },
 
   'generic-elisa': { t: 'Generic ELISA',
