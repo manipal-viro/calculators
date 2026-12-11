@@ -25,6 +25,19 @@
     .mx td.rowh { text-align: left; font-weight: 800; background: var(--accent-soft); position: sticky; left: 0; }
     .mx tr.you td.rowh { background: var(--accent-dark); color: #fff; }
     .mxw { overflow-x: auto; }
+    .tabbar { display: flex; gap: 6px; margin: 4px 0 12px; } .tabbar button { padding: 9px 16px; } .tabbar button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+    textarea.dat { width: 100%; min-height: 140px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .85rem; }
+    .pgn { font-weight: 800; margin: 12px 0 4px; } .pt { width: 100%; border-collapse: collapse; } .pt th, .pt td { border: 1px solid #94a3b8; padding: 4px 8px; font-size: .85rem; text-align: left; vertical-align: top; } .pt th { background: var(--accent-soft); }
+    #poolSheet { display: none; page: pool; }
+    @page pool { size: A4 landscape; margin: 8mm; }
+    @media print { body.printpool .container > *:not(#poolSheet) { display: none !important; } body.printpool #poolSheet { display: block !important; margin: 0 !important; } body:not(.printpool) #poolSheet { display: none !important; }
+      .pp { height: 192mm; display: flex; flex-direction: column; break-after: page; color: #000; } .pp:last-child { break-after: auto; }
+      .pp .hd { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1.5px solid #000; padding-bottom: 1.5mm; margin-bottom: 2.5mm; } .pp .hd b { font-size: 14pt; } .pp .hd span { font-size: 11pt; }
+      .pp .pg { flex: 1; display: grid; grid-template-columns: repeat(10, 1fr); grid-template-rows: 1fr 1fr; gap: 3mm 2mm; min-height: 0; }
+      .pp .bk { border: 1px solid #000; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+      .pp .bk > div { border-bottom: 1px solid #000; padding: 0 1.2mm; white-space: nowrap; overflow: hidden; display: flex; align-items: center; justify-content: center; text-align: center; } .pp .bk > div:last-child { border-bottom: 0; }
+      .pp .bh { height: 8mm; font-weight: 800; font-size: 11pt; background: #e5e7eb; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .pp .bs { font-size: 8pt; } .pp .br { height: 8mm; font-size: 6.6pt; } .pp .bc { flex: 1; min-height: 8mm; font-size: 6.6pt; align-items: flex-start !important; justify-content: flex-start !important; padding-top: .6mm !important; }
+      .pp .ft { margin-top: auto; display: flex; justify-content: space-between; font-size: 9pt; border-top: 1px solid #000; padding-top: 1.5mm; } }
     @media print { body { background: #fff !important; } .no-print-x { display: none !important; } .mx td.best { outline: 2px solid #000; } }
   </style>
   <script src="../js/common.js" defer></script>
@@ -37,6 +50,8 @@
       <div class="titles"><h1>Viro Calculator</h1><span class="page-chip">Sample Pooling · Dorfman Matrix</span></div>
     </div>
 
+    <div class="tabbar no-print-x" id="tabBar"><button type="button" id="tabD" class="on">Dorfman calculator</button><button type="button" id="tabP" class="secondary">Pool list (print)</button></div>
+    <div id="paneD">
     <div class="row">
       <div class="field"><label for="prev">Expected positivity (%)</label><input type="number" id="prev" min="0" max="100" step="any" inputmode="decimal" placeholder="e.g. 2" /></div>
       <div class="field"><label for="N">Specimens to screen</label><input type="number" id="N" min="1" step="1" inputmode="numeric" placeholder="e.g. 480" /></div>
@@ -68,7 +83,29 @@
     <div class="mxw"><table class="tbl mx" id="mx"></table></div>
     <div class="action-row no-print-x"><button type="button" id="cpy">Copy summary</button><button type="button" class="secondary" onclick="window.print()">Print</button></div>
 
-    <div class="version-tag">Viro Calculator • v5.5</div>
+    </div>
+    <div id="paneP" style="display:none">
+      <h2 style="margin-top:4px">Pool list</h2>
+      <p class="hint">Paste the sample numbers from Excel (one per row — if you paste several columns the first column is used), choose the preferred pool size and the first pool number. The list prints on A4 landscape with at most 20 pools per page.</p>
+      <div class="row">
+        <div class="field"><label for="pAssay">Test / assay (optional)</label><input type="text" id="pAssay" placeholder="e.g. SARS-CoV-2 RT-PCR" /></div>
+        <div class="field" style="max-width:190px"><label for="pDate">Date</label><input type="date" id="pDate" /></div>
+      </div>
+      <div class="row">
+        <div class="field" style="max-width:200px"><label for="pSize">Preferred pool size</label><input type="number" id="pSize" min="2" step="1" inputmode="numeric" value="5" /></div>
+        <div class="field" style="max-width:200px"><label for="pStart">Pool start no.</label><input type="number" id="pStart" min="0" step="1" inputmode="numeric" value="1" /></div>
+        <div class="field" style="max-width:200px"><label for="pPre">Pool name prefix</label><input type="text" id="pPre" value="Pool-" /></div>
+        <div class="field" style="max-width:300px"><label for="pMode">If samples are left over</label><select id="pMode"><option value="last">Make the last pool smaller</option><option value="bal">Spread evenly (sizes differ by 1)</option></select></div>
+      </div>
+      <div class="action-row" style="margin:0 0 8px"><button type="button" class="secondary" id="pOpt" style="display:none"></button></div>
+      <div class="field"><label for="pRaw">Sample numbers (paste from Excel)</label><textarea class="dat" id="pRaw" placeholder="AJ0044&#10;AJ0045&#10;AJ0046"></textarea></div>
+      <div class="hint" id="pMsg"></div>
+      <div class="action-row"><button type="button" id="pPrt">Print pool list (A4 landscape)</button><button type="button" class="secondary" id="pCopy">Copy list</button><button type="button" class="secondary" id="pClr">Clear</button></div>
+      <div id="pPv"></div>
+    </div>
+    <div id="poolSheet"></div>
+
+    <div class="version-tag">Viro Calculator • v5.14</div>
   </div>
   <script>
   window.addEventListener("DOMContentLoaded", () => {
@@ -77,7 +114,7 @@
     const IDS = ['prev', 'N', 'kmax', 'se', 'sp', 'kfix', 'cap', 'ctl', 'cost'];
     const S = VC.store.get(KEY, {}); IDS.forEach(i => { if (S[i] !== undefined) $(i).value = S[i]; });
     const g = i => parseFloat($(i).value);
-    let TXT = '';
+    let TXT = '', lastK = 0;
     // probability that a pool of size s tests positive
     const pPos = (s, p, se, sp) => { const q = Math.pow(1 - p, s); return se * (1 - q) + (1 - sp) * q; };
     // expected tests for N specimens split into pools of k (last pool may be smaller)
@@ -99,7 +136,7 @@
       kmax = Math.max(2, Math.min(kmax, N));
       let best = { k: 1, e: N };
       for (let k = 2; k <= kmax; k++) { const e = tests(N, k, pp, se, sp).total; if (e < best.e - 1e-9) best = { k, e }; }
-      const kfix = Math.floor(g('kfix')), k = kfix >= 2 ? Math.min(kfix, N) : best.k;
+      const kfix = Math.floor(g('kfix')), k = kfix >= 2 ? Math.min(kfix, N) : best.k; lastK = k;
       if (k === 1) { $('rV').textContent = 'Test individually'; $('rS').textContent = 'At this positivity pooling would not save any reactions.'; $('tiles').innerHTML = ''; $('cmp').innerHTML = ''; const w = $('warn'); w.className = 'note'; w.textContent = 'Pooling pays off only at low positivity (roughly below 25–30 %).'; w.style.display = ''; TXT = ''; return; }
       const t = tests(N, k, pp, se, sp), exp = Math.round(t.total), retest = Math.round(t.retest);
       const r1 = runs(t.pools, cap, ctl), r2 = runs(retest, cap, ctl), r0 = runs(N, cap, ctl);
@@ -129,6 +166,41 @@
         rowsP.map(r => { const vals = ks.map(k => 1 - perSpec(k, r.p, se, sp)), mx = Math.max(...vals), bi = vals.indexOf(mx), bk = mx > 0 ? ks[bi] : '—';
           return `<tr class="${r.you ? 'you' : ''}"><td class="rowh">${fmt(r.p * 100, 3)} %${r.you ? ' (yours)' : ''}</td>` + vals.map((v, i) => `<td class="${i === bi && mx > 0 ? 'best' : ''}" style="${v > 0 ? 'background:rgba(0,0,0,' + (0.04 + 0.2 * v) + ')' : 'color:#888'}">${v > 0 ? fmt(v * 100, 3) + ' %' : '0'}</td>`).join('') + `<td><b>${bk}</b></td></tr>`; }).join('') + '</tbody>';
     }
+    /* ---------- pool list ---------- */
+    const PK = 'viro_pool_list', PS = Object.assign({ assay: '', date: '', size: '5', start: '1', pre: 'Pool-', mode: 'last', raw: '' }, VC.store.get(PK, {})), esc = VC.esc;
+    const PF = [['pAssay', 'assay'], ['pDate', 'date'], ['pSize', 'size'], ['pStart', 'start'], ['pPre', 'pre'], ['pMode', 'mode']];
+    PF.forEach(([id, k]) => { if (PS[k] !== undefined && PS[k] !== '') $(id).value = PS[k]; }); $('pRaw').value = PS.raw;
+    if (!$('pDate').value) $('pDate').value = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    const fd = v => v ? v.split('-').reverse().join('-') : '';
+    let POOLS = [];
+    function buildPools() {
+      PF.forEach(([id, k]) => PS[k] = $(id).value); PS.raw = $('pRaw').value; VC.store.set(PK, PS);
+      const ids = PS.raw.replace(/\r/g, '').split('\n').map(l => l.split('\t')[0].trim()).filter(Boolean), k = Math.floor(+PS.size), st = Math.floor(+PS.start), dup = ids.length - new Set(ids).size;
+      POOLS = []; const m = $('pMsg');
+      if (!ids.length) { m.textContent = 'Paste the sample numbers to build the pools.'; return render(); }
+      if (!(k >= 2)) { m.textContent = 'Pool size must be 2 or more.'; return render(); }
+      const np = Math.ceil(ids.length / k); let i = 0;
+      for (let p = 0; p < np; p++) { const sz = PS.mode === 'bal' ? Math.floor(ids.length / np) + (p < ids.length % np ? 1 : 0) : Math.min(k, ids.length - i); POOLS.push({ name: (PS.pre || '') + ((isNaN(st) ? 1 : st) + p), s: ids.slice(i, i + sz) }); i += sz; }
+      const sizes = POOLS.map(x => x.s.length), pages = Math.ceil(POOLS.length / 20);
+      m.textContent = `${ids.length} samples → ${POOLS.length} pools (${[...new Set(sizes)].sort((a, b) => b - a).join(' / ')} per pool), ${pages} page${pages > 1 ? 's' : ''}.` + (dup ? ` Warning: ${dup} duplicate sample number${dup > 1 ? 's' : ''}.` : '');
+      render();
+    }
+    function render() {
+      const pages = []; for (let i = 0; i < POOLS.length; i += 20) pages.push(POOLS.slice(i, i + 20));
+      $('pPv').innerHTML = POOLS.length ? `<table class="pt"><thead><tr><th>Pool</th><th>Samples</th><th>Sample numbers</th></tr></thead><tbody>${POOLS.map((p, i) => `${i % 20 === 0 ? `<tr><td colspan="3" class="pgn">Page ${i / 20 + 1} of ${pages.length}</td></tr>` : ''}<tr><td><b>${esc(p.name)}</b></td><td>${p.s.length}</td><td>${p.s.map(esc).join(', ')}</td></tr>`).join('')}</tbody></table>` : '';
+      const lab = VC.store.get('viro_sheet_det', {}).lab || 'MANIPAL INSTITUTE OF VIROLOGY', tot = POOLS.reduce((a, p) => a + p.s.length, 0);
+      $('poolSheet').innerHTML = pages.map((pg, n) => { const mx = Math.max(...pg.map(p => p.s.length)), rh = Math.max(3.4, Math.min(6.2, 56 / mx)), fs = Math.min(8, rh * 1.45).toFixed(1); return `<div class="pp"><div class="hd"><b>${esc(lab)} — Sample Pooling List${PS.assay ? ' · ' + esc(PS.assay) : ''}</b><span>Date: ${esc(fd(PS.date))}</span></div><div class="pg">${pg.map(p => `<div class="bk"><div class="bh">${esc(p.name)}</div>${p.s.map(x => `<div class="bs" style="height:${rh}mm;font-size:${fs}pt">${esc(x)}</div>`).join('')}<div class="br">Positive / Negative</div><div class="bc">CT value:</div></div>`).join('')}</div><div class="ft"><span>${tot} samples in ${POOLS.length} pools</span><span>Page ${n + 1} of ${pages.length}</span><span>Verified by:</span></div></div>`; }).join('');
+      const o = $('pOpt'); o.style.display = lastK >= 2 ? '' : 'none'; o.textContent = `Use the optimal pool size from the calculator (${lastK})`;
+    }
+    PF.forEach(([id]) => $(id).addEventListener('input', buildPools)); $('pRaw').addEventListener('input', buildPools);
+    $('pOpt').addEventListener('click', () => { $('pSize').value = lastK; buildPools(); });
+    $('pClr').addEventListener('click', () => { $('pRaw').value = ''; buildPools(); });
+    $('pCopy').addEventListener('click', () => VC.copy(POOLS.map(p => p.name + '\t' + p.s.join(', ')).join('\n') || 'No pools', $('pCopy')));
+    $('pPrt').addEventListener('click', () => { if (!POOLS.length) { alert('Paste the sample numbers first.'); return; } document.body.classList.add('printpool'); setTimeout(() => window.print(), 50); });
+    window.addEventListener('afterprint', () => document.body.classList.remove('printpool'));
+    function setTab(p) { $('paneD').style.display = p ? 'none' : ''; $('paneP').style.display = p ? '' : 'none'; $('tabD').className = p ? 'secondary' : 'on'; $('tabP').className = p ? 'on' : 'secondary'; if (p) render(); }
+    $('tabD').addEventListener('click', () => setTab(false)); $('tabP').addEventListener('click', () => setTab(true));
+    buildPools();
     IDS.forEach(i => $(i).addEventListener('input', calc));
     $('cpy').addEventListener('click', () => VC.copy(TXT || 'No data', $('cpy')));
     calc();
