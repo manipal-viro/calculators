@@ -28,7 +28,7 @@
     { t: 'Lab utilities', items: [
       { n: 'Sample Pooling', s: 'Pooling', ic: '🧩', c: '#4d7c0f', f: 'calculators/pooling-dorfman.html' },
       { n: 'Reagent Duration', s: 'Duration', ic: '⏳', c: '#7c3aed', f: 'calculators/reagent-duration.html' },
-      { n: 'Kit / Instrument Order', s: 'Order', ic: '📦', c: '#7c3aed', f: 'calculators/altona-am16-order.html' },
+      { n: 'Kit / Consumables Order', s: 'Order', ic: '📦', c: '#7c3aed', f: 'calculators/altona-am16-order.html' },
       { n: 'Xenomonitoring MIR / MLE', s: 'MIR / MLE', ic: '🦟', c: '#15803d', f: 'calculators/xeno-mir-mle.html' },
       { n: 'CLSI Method Verification', s: 'CLSI', ic: '✅', c: '#15803d', f: 'calculators/clsi-verification.html' },
       { n: 'Sample Size Calculator', s: 'Sample size', ic: '🎓', c: '#a21caf', f: 'calculators/sample-size.html' },
@@ -108,7 +108,7 @@
       SECTIONS.map(sec => `<div class="vc-side-sec">${esc(sec.t)}</div>` +
         sec.items.map(t => `<a class="vc-link${on(t)}" style="--c:${t.c}" href="${ROOT}${t.f}" title="${esc(t.n)}"><span class="ic">${t.ic}</span><span class="lbl">${esc(t.n)}</span></a>`).join('')).join('') +
       installBlock('vc-install vc-install-side') +
-      acct() + `<div class="vc-side-foot">v5.15</div>`;
+      acct() + `<div class="vc-side-foot">v5.16</div>`;
     body.prepend(side);
 
     /* ----- phone app header ----- */

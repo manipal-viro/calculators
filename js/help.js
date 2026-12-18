@@ -2,7 +2,7 @@
 window.VC_HELP = {
   'index': { t: 'Viro Lab Toolkit — quick guide',
     w: 'A set of lab calculators for serology, molecular work, virology and everyday lab maths. Everything works without login.',
-    s: ['Pick a calculator from the cards (or use the search box to find one by name).', 'On a phone use the bottom bar; “Tools” opens the full list. On a computer use the sidebar.', 'Open any calculator and tap the ? Help button for a short guide to that page.', 'Sign in (top right) only if you want your department data — Dengue plate ODs, RealStar history and custom master mix protocols — to sync across devices.'],
+    s: ['Pick a calculator from the cards (or use the search box to find one by name).', 'On a phone use the bottom bar; “Tools” opens the full list. On a computer use the sidebar.', 'Open the User Guide (PDF) from the Help section at the bottom of the home page for a full illustrated guide.', 'Open any calculator and tap the ? Help button for a short guide to that page.', 'Sign in (top right) only if you want your department data — Dengue plate ODs, RealStar history and custom master mix protocols — to sync across devices.'],
     k: ['Install the app from your browser menu (Add to Home screen) to use it like a normal app.', 'Calculators never need login; only the synced items do.', 'Only people in your own department can see synced data.'] },
 
   'dengue-elisa': { t: 'Dengue ELISA (IgM / NS1)',
@@ -55,10 +55,10 @@ window.VC_HELP = {
     s: ['Enter reactions in stock (or ordered).', 'Enter runs per day, working days per week, controls per run and average samples per run.', 'Add replicates and an extra % for repeats / failed runs.', 'Optionally enter the fewest and most samples per run to see best and worst cases.', 'Read how many days / weeks the stock will last.', 'Use “How much to order” with the number of days you want it to last (and kit size if you know it).'],
     k: ['Use realistic extra % — repeats are easy to forget.'] },
 
-  'altona-am16-order': { t: 'Kit / Instrument Order',
-    w: 'Works out the consumables and packs to order for any instrument or kit (AM16 is built in). Add your own instrument lists, like Custom Master Mix.',
+  'altona-am16-order': { t: 'Kit / Consumables Order',
+    w: 'Works out the consumables and packs to order for any instrument or kit (AltoStar AM16 and cobas 4800 HPV are built in). Add your own instrument lists, like Custom Master Mix.',
     s: ['Choose the instrument / kit from the dropdown at the top.', 'Enter total samples, assays per sample, average samples per run and the maximum per run.', 'Choose the controls used per assay per run and a safety margin (%).', 'Read the order table: needed, with margin, pack size and packs to order. “Saved if full runs” shows what you save by filling runs.', 'Use Copy order list or Print.', '+ New creates your own list: open “Edit this list”, add categories and consumables with a description, per run / per sample / per assay-run quantities and pack size.', 'Use a Rule for plates (1 per 96 reactions) or tubes (1 per N reactions) that depend on reaction count.', 'Enter your name in “Added by”, so colleagues can see who made the list.'],
-    k: ['Lists sync inside your department when you are signed in.', 'Tick “Estimate” on items whose quantity you are not sure about.', 'Duplicate an existing list to make a variation quickly.'] },
+    k: ['Lists sync inside your department when you are signed in.', 'Tick “Estimate” on items whose quantity you are not sure about.', 'Enter the Catalog / Reference number for each item; it appears in the order table and the copied list. If a kit has two pack sizes, add the smaller one as the alternative pack and the order combines them (for example 2 × 960 + 1 × 240).', 'Duplicate an existing list to make a variation quickly.'] },
 
   'altona-mastermix': { t: 'Master Mix Prep (Altona)',
     w: 'Volumes of Master A and Master B for a number of reactions.',

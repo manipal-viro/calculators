@@ -108,7 +108,7 @@
       <p class="hint">PFU/mL = mean plaques ÷ (dilution × inoculum volume). The titer is the mean of all rows inside the countable range.</p>
     </section>
 
-    <div class="version-tag">Viro Lab Toolkit • v5.2</div>
+    <div class="version-tag">Viro Lab Toolkit • v5.16</div>
   </div>
 
   <script src="../js/common.js"></script>
@@ -199,7 +199,7 @@
       const perMl = L => L === null ? null : Math.pow(10, L) / (vol / 1000);
       const card = (cls, name, L, extra) => `<div class="mcard ${cls}"><h3>${name}</h3>
         <div class="big">${L === null ? '—' : sci(perMl(L), 3) + ' TCID₅₀/mL'}</div>
-        <div class="sm">${L === null ? 'Not calculable' : `log₁₀ = <strong>${fmt(L + Math.log10(1000 / vol), 4)}</strong> per mL<br>log₁₀ = ${fmt(L, 4)} per ${fmt(vol, 3)} µL well<br>≈ ${sci(0.69 * perMl(L), 3)} PFU/mL (×0.69)${extra || ''}`}</div></div>`;
+        <div class="sm">${L === null ? 'Not calculable' : `log₁₀ = <strong>${fmt(L + Math.log10(1000 / vol), 4)}</strong> per mL<br>log₁₀ = ${fmt(L, 4)} per ${fmt(vol, 3)} µL well<br><em>Check: end-point 1 : 10<sup>${fmt(L, 3)}</sup> → 10<sup>${fmt(L, 3)}</sup> per ${fmt(vol, 3)} µL × ${fmt(1000 / vol, 4)} = 10<sup>${fmt(L + Math.log10(1000 / vol), 3)}</sup> per mL</em><br>≈ ${sci(0.69 * perMl(L), 3)} PFU/mL (×0.69)${extra || ''}`}</div></div>`;
       out.innerHTML = card('', 'Reed–Muench', Lrm, PD !== null ? `<br>Proportionate distance = ${fmt(PD, 3)}` : '') +
         card('sk', 'Spearman–Kärber', Lsk, Lsk !== null && n > 1 ? `<br>95 % interval: ${sci(perMl(Lsk - 1.96 * se), 3)} – ${sci(perMl(Lsk + 1.96 * se), 3)}` : '');
       drawCurve(logd, prop, pct, Lrm, Lsk);
