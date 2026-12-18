@@ -65,7 +65,7 @@
     <div class="row">
       <div class="field"><label for="cap">Reactions per run (plate / rotor)</label><input type="number" id="cap" min="2" step="1" inputmode="numeric" value="96" /></div>
       <div class="field"><label for="ctl">Controls per run</label><input type="number" id="ctl" min="0" step="1" inputmode="numeric" value="3" /></div>
-      <div class="field"><label for="cost">Cost per reaction (optional)</label><input type="number" id="cost" min="0" step="any" inputmode="decimal" placeholder="any currency" /></div>
+      <div class="field"><label for="cost">Cost per reaction in ₹ (optional)</label><input type="number" id="cost" min="0" step="any" inputmode="decimal" placeholder="e.g. 850" /></div>
     </div>
 
     <div class="note err" id="err" style="display:none"></div>
@@ -105,7 +105,7 @@
     </div>
     <div id="poolSheet"></div>
 
-    <div class="version-tag">Viro Lab Toolkit • v5.15</div>
+    <div class="version-tag">Viro Lab Toolkit • v5.17</div>
   </div>
   <script>
   window.addEventListener("DOMContentLoaded", () => {
@@ -114,6 +114,7 @@
     const IDS = ['prev', 'N', 'kmax', 'se', 'sp', 'kfix', 'cap', 'ctl', 'cost'];
     const S = VC.store.get(KEY, {}); IDS.forEach(i => { if (S[i] !== undefined) $(i).value = S[i]; });
     const g = i => parseFloat($(i).value);
+    const inr = (x, d = 2) => { if (x === null || x === undefined || isNaN(x)) return '—'; const neg = x < 0; let [a, b = ''] = Math.abs(x).toFixed(d).split('.'); b = b.replace(/0+$/, ''); const l3 = a.slice(-3), rest = a.slice(0, -3); a = (rest ? rest.replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' : '') + l3; return (neg ? '-' : '') + a + (b ? '.' + b : ''); };
     let TXT = '', lastK = 0;
     // probability that a pool of size s tests positive
     const pPos = (s, p, se, sp) => { const q = Math.pow(1 - p, s); return se * (1 - q) + (1 - sp) * q; };
@@ -148,6 +149,7 @@
       $('tiles').innerHTML = [['Stage 1: pool tests', t.pools], ['Stage 2: expected retests', retest], ['Expected total', exp], ['Saved (before controls)', Math.round(N - t.total)],
         ['Runs, pooled', r1 + (retest ? r2 : 0)], ['Runs, individual', r0], ['Reactions incl. controls', rxP + ' vs ' + rx0], ['Reactions saved per ' + N, saved + (rx0 ? ' (' + fmt(saved / rx0 * 100, 3) + ' %)' : '')]]
         .map(([a, b]) => `<div class="tile"><div class="k">${a}</div><div class="v" style="font-size:1.25rem">${b}</div></div>`).join('');
+      if (cost > 0) $('tiles').innerHTML += [['Cost, pooled', '₹ ' + inr(rxP * cost)], ['Cost, individual', '₹ ' + inr(rx0 * cost)], ['Cost saved', '₹ ' + inr(saved * cost)], ['Cost per specimen (pooled)', '₹ ' + inr(rxP * cost / N)]].map(([a, b]) => `<div class="tile"><div class="k">${a}</div><div class="v" style="font-size:1.25rem">${b}</div></div>`).join('');
       // comparison around the optimum
       const ks = new Set([2, 3, 4, 5, 8, 10, 12, 16, 20, 24, 32, 48, k, best.k]); [...ks].forEach(x => { if (x > kmax && x !== k) ks.delete(x); });
       $('cmp').innerHTML = '<thead><tr><th>Pool size</th><th class="num">Pool tests</th><th class="num">Expected retests</th><th class="num">Total reactions</th><th class="num">Saved</th><th class="num">Chance a pool is positive</th></tr></thead><tbody>' +
@@ -155,9 +157,8 @@
       const w = $('warn'); w.className = 'note'; const msgs = [];
       if (se < 1) msgs.push(`With sensitivity ${fmt(se * 100, 3)} %, a single infected specimen is detected in the pooled strategy with probability about ${fmt(sen * 100, 3)} % (pool test × individual retest). Dilution in larger pools can lower it further — validate your pool size on your assay.`);
       else msgs.push('Assumes the assay detects one positive specimen diluted in a pool. Validate the largest pool size on your assay before use.');
-      if (cost > 0) msgs.push(`Estimated reagent saving: ${fmt(saved * cost, 6)} (${saved} reactions × ${cost}).`);
       w.textContent = msgs.join(' '); w.style.display = '';
-      TXT = `Sample pooling (Dorfman)\nPositivity ${fmt(pp * 100, 3)} %, specimens ${N}, Se ${fmt(se * 100, 3)} %, Sp ${fmt(sp * 100, 3)} %\nPool size ${k}: ${t.full} pools of ${k}${t.rem ? ' + 1 of ' + t.rem : ''}\nExpected reactions: ${exp} (stage 1: ${t.pools}, retests: ${retest}) vs ${N} individually\nWith controls (${ctl}/run, ${cap}/run): ${rxP} vs ${rx0} reactions; runs ${r1 + (retest ? r2 : 0)} vs ${r0}`;
+      TXT = `Sample pooling (Dorfman)\nPositivity ${fmt(pp * 100, 3)} %, specimens ${N}, Se ${fmt(se * 100, 3)} %, Sp ${fmt(sp * 100, 3)} %\nPool size ${k}: ${t.full} pools of ${k}${t.rem ? ' + 1 of ' + t.rem : ''}\nExpected reactions: ${exp} (stage 1: ${t.pools}, retests: ${retest}) vs ${N} individually\nWith controls (${ctl}/run, ${cap}/run): ${rxP} vs ${rx0} reactions; runs ${r1 + (retest ? r2 : 0)} vs ${r0}` + (cost > 0 ? `\nCost: ₹ ${inr(rxP * cost)} pooled vs ₹ ${inr(rx0 * cost)} individual; saved ₹ ${inr(saved * cost)} (₹ ${inr(rxP * cost / N)} per specimen)` : '');
     }
     function drawMatrix(pp, se, sp, kmax) {
       const ks = [2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 24, 32].filter(x => x <= Math.max(kmax, 2)), ps = [0.5, 1, 2, 3, 5, 8, 10, 15, 20, 30];

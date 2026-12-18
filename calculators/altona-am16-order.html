@@ -37,7 +37,8 @@
     .it .ck input { width: auto; }
     .xbtn { padding: 6px; }
     @media (max-width: 720px) { .tbl-wrap { overflow-x: auto; } .tbl { min-width: 760px; } .it { grid-template-columns: repeat(2, minmax(0,1fr)); } .it .w2 { grid-column: 1 / -1; } }
-    @media print { .no-print-x { display: none !important; } }
+    @page { size: A4 landscape; margin: 8mm; }
+    @media print { .no-print-x { display: none !important; } .container { max-width: none !important; width: 100% !important; padding: 0 !important; } .tbl-wrap { overflow: visible !important; } .tbl { min-width: 0 !important; width: 100% !important; font-size: 8pt; } .tbl th, .tbl td { padding: 3px 5px !important; } .tiles { grid-template-columns: repeat(4, 1fr) !important; } }
   </style>
   <script src="../js/common.js" defer></script>
   <script src="../js/auth.js" defer></script>
@@ -92,13 +93,13 @@
       <div id="eCo"></div>
       <button type="button" class="secondary" id="coAdd">+ Add controls option</button>
 
-      <p class="hint" style="margin-top:16px">Consumables. Needed = runs × per run + samples × per sample + runs × assays × per assay-run. Pick a rule for plates and tubes that depend on the number of reactions. Add the catalog / reference number for each item; if a kit comes in two pack sizes, enter the smaller one as the alternative pack and the order list will combine them.</p>
+      <p class="hint" style="margin-top:16px">Consumables. Needed = runs × per run + samples × per sample + runs × assays × per assay-run. Pick a rule for plates and tubes that depend on the number of reactions. Add the catalog / reference number and the cost per pack (₹) for each item to get the order cost and the cost per sample / assay; if a kit comes in two pack sizes, enter the smaller one as the alternative pack and the order list will combine them.</p>
       <div id="eCat"></div>
       <button type="button" class="secondary" id="catAdd">+ Add category</button>
       <div class="action-row"><button type="button" class="secondary" id="rst" style="display:none">Reset AM16 to defaults</button></div>
     </details>
 
-    <div class="version-tag">Viro Lab Toolkit • v5.16</div>
+    <div class="version-tag">Viro Lab Toolkit • v5.17</div>
   </div>
 
   <script>
@@ -107,6 +108,7 @@
     const uid = () => 'o' + Math.random().toString(36).slice(2, 8);
     const me = () => (window.VCAuth && VCAuth.state.user ? VCAuth.who() : '') || VC.store.get('viro_user_name', '') || 'Unknown';
     const fdt = ms => ms ? new Date(ms).toLocaleString(undefined, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+    const inr = (x, d = 2) => { if (x === null || x === undefined || isNaN(x)) return '—'; const neg = x < 0; let [a, b = ''] = Math.abs(x).toFixed(d).split('.'); b = b.replace(/0+$/, ''); const l3 = a.slice(-3), rest = a.slice(0, -3); a = (rest ? rest.replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' : '') + l3; return (neg ? '-' : '') + a + (b ? '.' + b : ''); };
     const n = v => { const x = parseFloat(v); return isNaN(x) ? 0 : x; };
     // k: '' manual | 'plate' 1 per 96 reactions | 'red' assays x std caps | 'tube' 1 per N reactions ; e: estimate
     const AM16 = () => ({ id: 'am16', name: 'AltoStar AM16', by: 'Built-in', at: 0, defMax: 48, rpt: 12,
@@ -231,23 +233,30 @@
       if (avgIn > max) { warn.className = 'note err'; warn.textContent = `Average per run is above the maximum (${max}); the calculation uses ${max} per run.`; warn.style.display = ''; }
       else if (full.length < runs.length) { warn.className = 'note'; warn.textContent = `At ${cap} samples per run you need ${runs.length} runs. Filling each run to ${max} would need only ${full.length} — saving ${runs.length - full.length} run${runs.length - full.length > 1 ? 's' : ''} of consumables (see “Saved” column).`; warn.style.display = ''; }
       const basis = it => { if (it.k === 'plate') return '1 per 96 wells'; if (it.k === 'red') return qs + ' per assay-run'; if (it.k === 'tube') return '1 per ' + rpt + ' rxns'; const b = []; if (n(it.r)) b.push(n(it.r) + '/run'); if (n(it.s)) b.push(n(it.s) + '/sample'); if (n(it.a)) b.push(n(it.a) + '/assay-run'); return b.join(' + ') || '—'; };
-      let html = '<thead><tr><th>Item</th><th>Cat. / Ref no.</th><th>Basis</th><th class="num">Needed</th><th class="num">+ margin</th><th class="num">Pack size</th><th class="num">Packs to order</th><th class="num">Saved if full runs</th></tr></thead><tbody>', list = [p.name + ' — ' + total + ' samples, ' + runs.length + ' run(s)'];
+      let tot = 0, used = 0, nocost = 0, html = '<thead><tr><th>Item</th><th>Cat. / Ref no.</th><th>Basis</th><th class="num">Needed</th><th class="num">+ margin</th><th class="num">Pack size</th><th class="num">Packs to order</th><th class="num">Cost (₹)</th><th class="num">Saved if full runs</th></tr></thead><tbody>', list = [p.name + ' — ' + total + ' samples, ' + runs.length + ' run(s)'];
       p.cats.forEach(c => {
         if (!c.it.length) return;
-        html += `<tr class="cat"><td colspan="8">${esc(c.n)}</td></tr>`;
+        html += `<tr class="cat"><td colspan="9">${esc(c.n)}</td></tr>`;
         c.it.forEach(it => {
           const need1 = sumOf(runs, it), need2 = sumOf(full, it), withM = Math.ceil(need1 * (1 + mrg)), pk = n(it.p);
-          const pk2 = n(it.p2); let packs, ptxt;
+          const pk2 = n(it.p2); let packs, ptxt, icost = 0, big = 0, sm = 0;
           if (need1 === 0) { packs = '—'; ptxt = ''; }
           else if (pk <= 0) { packs = 'enter pack size'; ptxt = ''; }
-          else if (pk2 > 0 && pk2 < pk) { let big = Math.floor(withM / pk), sm = Math.ceil((withM - big * pk) / pk2); if (sm * pk2 >= pk) { big++; sm = 0; } packs = [big ? big + ' × ' + pk.toLocaleString('en-US') : '', sm ? sm + ' × ' + pk2.toLocaleString('en-US') : ''].filter(Boolean).join(' + '); ptxt = packs; }
-          else { packs = Math.ceil(withM / pk); ptxt = packs + ' × ' + pk.toLocaleString('en-US'); }
+          else if (pk2 > 0 && pk2 < pk) { big = Math.floor(withM / pk); sm = Math.ceil((withM - big * pk) / pk2); if (sm * pk2 >= pk) { big++; sm = 0; } packs = [big ? big + ' × ' + inr(pk,0) : '', sm ? sm + ' × ' + inr(pk2,0) : ''].filter(Boolean).join(' + '); ptxt = packs; }
+          else { packs = big = Math.ceil(withM / pk); ptxt = packs + ' × ' + inr(pk,0); }
+          const c1 = n(it.cp), c2 = n(it.cp2) || (c1 && pk ? c1 * pk2 / pk : 0);
+          if (need1 > 0 && pk > 0) { icost = big * c1 + sm * c2; if (c1 > 0) { tot += icost; used += need1 * c1 / pk; } else nocost++; }
           const cat = [it.c ? (pk2 > 0 ? pk + ': ' : '') + it.c : '', pk2 > 0 && it.c2 ? pk2 + ': ' + it.c2 : ''].filter(Boolean).join('; ');
           if (need1 > 0 && pk > 0) list.push(`${it.n}${cat ? ' [Cat/Ref ' + cat + ']' : ''}: ${ptxt} (need ${withM})`);
-          html += `<tr><td>${esc(it.n)}${it.e ? ' <span class="est">estimate</span>' : ''}${it.d ? `<small>${esc(it.d)}</small>` : ''}</td><td>${cat ? esc(cat).replace(/; /g, '<br>') : '—'}</td><td>${basis(it)}</td><td class="num">${need1.toLocaleString('en-US')}</td><td class="num">${need1 ? withM.toLocaleString('en-US') : '—'}</td><td class="num">${pk ? pk.toLocaleString('en-US') + (pk2 > 0 ? ' / ' + pk2.toLocaleString('en-US') : '') : '—'}</td><td class="num"><b>${packs}</b></td><td class="num save">${need1 > need2 ? '−' + (need1 - need2).toLocaleString('en-US') : ''}</td></tr>`;
+          html += `<tr><td>${esc(it.n)}${it.e ? ' <span class="est">estimate</span>' : ''}${it.d ? `<small>${esc(it.d)}</small>` : ''}</td><td>${cat ? esc(cat).replace(/; /g, '<br>') : '—'}</td><td>${basis(it)}</td><td class="num">${inr(need1,0)}</td><td class="num">${need1 ? inr(withM,0) : '—'}</td><td class="num">${pk ? inr(pk,0) + (pk2 > 0 ? ' / ' + inr(pk2,0) : '') : '—'}</td><td class="num"><b>${packs}</b></td><td class="num">${icost > 0 ? inr(icost) : '—'}</td><td class="num save">${need1 > need2 ? '−' + inr((need1 - need2),0) : ''}</td></tr>`;
         });
       });
+      html += tot > 0 ? `<tr class="cat"><td colspan="6">Total order cost</td><td class="num"></td><td class="num" style="font-size:.95rem">₹ ${inr(tot)}</td><td></td></tr>` : '';
       $('tbl').innerHTML = html + '</tbody>'; window._list = list;
+      const tl = [['Runs needed', runs.length], ['Samples per run', cap + (runs.length > 1 && runs[runs.length - 1] !== cap ? ' (last ' + runs[runs.length - 1] + ')' : '')], ['Run fill', fmt(fill, 3) + ' %'], ['PCR reactions', rx(runs) + ' (incl. controls)']];
+      if (tot > 0) { tl.push(['Total order cost', '₹ ' + inr(tot)], ['Order cost per sample', '₹ ' + inr(tot / total)], ['Order cost per assay (test)', '₹ ' + inr(tot / (total * assays))], ['Cost of material actually used, per sample', '₹ ' + inr(used / total)]); list.push('Total order cost: ₹ ' + inr(tot) + ' | per sample ₹ ' + inr(tot / total) + ' | per assay ₹ ' + inr(tot / (total * assays)) + ' | material used per sample ₹ ' + inr(used / total)); }
+      $('tiles').innerHTML = tl.map(([k, v]) => `<div class="tile"><div class="k">${k}</div><div class="v" style="font-size:1.25rem">${v}</div></div>`).join('');
+      if (tot > 0 && nocost) { warn.className = 'note'; warn.textContent = nocost + ' item' + (nocost > 1 ? 's have' : ' has') + ' no cost entered and ' + (nocost > 1 ? 'are' : 'is') + ' not included in the totals. ' + (warn.style.display === '' ? warn.textContent : ''); warn.style.display = ''; }
     }
 
     /* ---- editor ---- */
@@ -260,7 +269,7 @@
       $('eCat').innerHTML = p.cats.map((c, ci) => `<div class="ct"><div class="ch"><input type="text" data-cn="${ci}" value="${esc(c.n)}" placeholder="Category name, e.g. Tubes & plates" /><button type="button" class="secondary xbtn" data-cx="${ci}" aria-label="Remove category" title="Remove category">✕</button></div>` +
         c.it.map((it, ii) => { const man = !it.k, d = man ? '' : 'disabled';
           return `<div class="it"><div class="w2"><label>Consumable</label><input type="text" data-c="${ci}" data-i="${ii}" data-f="n" value="${esc(it.n)}" placeholder="Name" /></div><div class="w2"><label>Description</label><input type="text" data-c="${ci}" data-i="${ii}" data-f="d" value="${esc(it.d || '')}" placeholder="Description" /></div><div class="w2"><label>Catalog / Ref no.</label><input type="text" data-c="${ci}" data-i="${ii}" data-f="c" value="${esc(it.c || '')}" placeholder="e.g. 05235804190" /></div>` +
-            [['r', 'Per run'], ['s', 'Per sample'], ['a', 'Per assay-run'], ['p', 'Pack size'], ['p2', 'Alt. smaller pack (optional)']].map(([f, l]) => `<div><label>${l}</label><input type="number" min="0" step="any" inputmode="decimal" data-c="${ci}" data-i="${ii}" data-f="${f}" value="${n(it[f]) || ''}" placeholder="0" ${f === 'p' || f === 'p2' ? '' : d} /></div>`).join('') + `<div class="w2"><label>Alt. pack Catalog / Ref no.</label><input type="text" data-c="${ci}" data-i="${ii}" data-f="c2" value="${esc(it.c2 || '')}" placeholder="optional" /></div>` +
+            [['r', 'Per run'], ['s', 'Per sample'], ['a', 'Per assay-run'], ['p', 'Pack size'], ['p2', 'Alt. smaller pack (optional)'], ['cp', 'Cost per pack (₹)'], ['cp2', 'Alt. pack cost (₹)']].map(([f, l]) => `<div><label>${l}</label><input type="number" min="0" step="any" inputmode="decimal" data-c="${ci}" data-i="${ii}" data-f="${f}" value="${n(it[f]) || ''}" placeholder="0" ${f === 'p' || f === 'p2' || f === 'cp' || f === 'cp2' ? '' : d} /></div>`).join('') + `<div class="w2"><label>Alt. pack Catalog / Ref no.</label><input type="text" data-c="${ci}" data-i="${ii}" data-f="c2" value="${esc(it.c2 || '')}" placeholder="optional" /></div>` +
             `<div class="w2"><label>Rule</label><select data-c="${ci}" data-i="${ii}" data-f="k">${RULES.map(([v, l]) => `<option value="${v}" ${(it.k || '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div><div><label class="ck"><input type="checkbox" data-c="${ci}" data-i="${ii}" data-f="e" ${it.e ? 'checked' : ''} /> Estimate</label></div><div style="text-align:right"><button type="button" class="secondary xbtn" data-ix="${ci}.${ii}" aria-label="Remove consumable">✕ Remove</button></div></div>`; }).join('') +
         `<button type="button" class="secondary" data-ia="${ci}">+ Add consumable</button></div>`).join('');
       const E = $('editor');

@@ -113,7 +113,7 @@
     const DEFAULT_METHODS = [
       { id: 'default-1', name: 'QIAamp Mini (140 µL / 60 µL)', sample: 140, elution: 60 },
       { id: 'default-2', name: 'Standard (200 µL / 60 µL)', sample: 200, elution: 60 },
-      { id: 'default-3', name: 'AltoStar AM16 (500 µL / 80 µL)', sample: 500, elution: 80 }
+      { id: 'default-3', name: 'AltoStar AM16 (200 µL / 80 µL)', sample: 200, elution: 80 }
     ];
 
     let methods = JSON.parse(localStorage.getItem('virocalc_methods')) || DEFAULT_METHODS;
@@ -123,6 +123,8 @@
       sampleVol: 140,
       elutionVol: 60
     };
+    // migrate the old AltoStar AM16 preset (500 µL) to 200 µL
+    methods.forEach(m => { if (m.id === 'default-3' && m.sample === 500 && m.elution === 80) { m.name = 'AltoStar AM16 (200 µL / 80 µL)'; m.sample = 200; if (settings.selectedMethodId === 'default-3' && settings.sampleVol === 500) settings.sampleVol = 200; } });
     window.runHistory = JSON.parse(localStorage.getItem('virocalc_history')) || [];
 
     const methodSelect = document.getElementById('methodSelect');
