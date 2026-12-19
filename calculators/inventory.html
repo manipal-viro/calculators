@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Stock & Inventory — Viro Lab Toolkit</title>
+  <link rel="manifest" href="../manifest.json" />
+  <link rel="icon" href="../icons/favicon-48.png" type="image/png" sizes="48x48" />
+  <link rel="icon" href="../icons/icon-192.png" type="image/png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Viro Toolkit" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#0f4c81" />
+  <link rel="stylesheet" href="../css/main.css" />
+  <link rel="stylesheet" href="../css/shell.css" />
+  <script src="../js/shell.js" defer></script>
+  <style>
+    .secs { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin: 10px 0; }
+    .sc { border: 1px solid var(--border); border-left: 5px solid var(--accent); border-radius: 12px; background: #fff; padding: 12px 14px; cursor: pointer; text-align: left; font: inherit; color: inherit; }
+    .sc:hover { background: var(--accent-soft); } .sc b { display: block; font-size: 1rem; color: var(--accent-dark); } .sc small { color: var(--muted); }
+    .lockbox { max-width: 380px; margin: 14px auto; border: 1px solid var(--border); border-radius: 14px; padding: 16px; background: #fff; text-align: center; }
+    .lockbox input.pin { text-align: center; font-size: 1.6rem; letter-spacing: .5em; font-weight: 800; }
+    .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; } .bar .grow { flex: 1; }
+    .bd { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: .72rem; font-weight: 800; white-space: nowrap; }
+    .b-ok { background: #dcfce7; color: #166534; } .b-low, .b-soon { background: #fef3c7; color: #92400e; } .b-out, .b-exp { background: #fee2e2; color: #991b1b; } .b-n { background: #e0e7ff; color: #3730a3; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .tbl td small { display: block; color: var(--muted); font-size: .7rem; }
+    .xb { padding: 3px 8px; font-size: .75rem; }
+    .grid4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; align-items: end; }
+    .ck { display: flex; gap: 6px; align-items: center; font-weight: 700; font-size: .9rem; } .ck input { width: auto; }
+    .pv { border: 1px solid var(--border); border-radius: 12px; background: #fff; padding: 12px; margin-top: 10px; overflow-x: auto; }
+    .stor { height: 8px; background: #e5e7eb; border-radius: 99px; overflow: hidden; } .stor i { display: block; height: 100%; background: var(--accent); }
+    .appbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: linear-gradient(110deg, var(--accent-dark), var(--accent)); color: #fff; border-radius: 16px; padding: 12px 16px; margin-bottom: 12px; box-shadow: 0 6px 18px rgba(13,148,136,.25); }
+    .ab-l { display: flex; align-items: center; gap: 12px; } .ab-ic { font-size: 1.6rem; background: rgba(255,255,255,.18); border-radius: 12px; padding: 6px 10px; } .appbar b { font-size: 1.15rem; display: block; } .appbar small { opacity: .85; font-size: .72rem; }
+    .appbar button { background: rgba(255,255,255,.15); color: #fff; border: 1px solid rgba(255,255,255,.5); }
+    .nav { position: sticky; top: 0; z-index: 20; background: var(--bg, #f4f8fc); padding: 6px 0; margin-bottom: 12px; overflow-x: auto; flex-wrap: nowrap; }
+    .nav button { white-space: nowrap; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .kpi { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 12px 14px; display: flex; gap: 12px; align-items: center; box-shadow: 0 1px 3px rgba(15,23,42,.05); }
+    .kpi .ic { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-size: 1.3rem; background: var(--accent-soft); flex: none; } .kpi .k { font-size: .68rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; } .kpi .v { font-size: 1.4rem; font-weight: 800; color: var(--accent-dark); line-height: 1.1; } .kpi.bad .ic { background: #fee2e2; } .kpi.bad .v { color: #b91c1c; } .kpi.warn .ic { background: #fef3c7; } .kpi.warn .v { color: #b45309; }
+    .cols2 { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px; } @media (max-width: 860px) { .cols2 { grid-template-columns: 1fr; } }
+    .card { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 14px; box-shadow: 0 1px 3px rgba(15,23,42,.05); margin-bottom: 12px; } .card h3 { margin: 0 0 8px; font-size: 1rem; }
+    .al { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 12px; border-left: 5px solid #94a3b8; background: #f8fafc; margin-bottom: 6px; } .al.r { border-color: #dc2626; background: #fef2f2; } .al.a { border-color: #f59e0b; background: #fffbeb; } .al.g { border-color: #16a34a; background: #f0fdf4; } .al .t { flex: 1; font-size: .86rem; min-width: 0; } .al .t small { display: block; color: var(--muted); }
+    .feed { list-style: none; margin: 0; padding: 0; } .feed li { display: flex; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid #eef2f7; font-size: .84rem; } .feed li:last-child { border: 0; } .feed .dot { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; flex: none; } .feed small { color: var(--muted); display: block; }
+    .tp-rec { background: #dcfce7; color: #166534; } .tp-use { background: #dbeafe; color: #1e40af; } .tp-exp { background: #fee2e2; color: #991b1b; }
+    .tb { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; } .tb input[type=search], .tb input[type=text] { flex: 1 1 200px; } .tb select { width: auto; }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; } .chp { border: 1.5px solid var(--border); background: #fff; border-radius: 99px; padding: 5px 12px; font-size: .8rem; font-weight: 700; cursor: pointer; color: var(--muted); } .chp.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .igrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+    .ic2 { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 1px 3px rgba(15,23,42,.05); cursor: pointer; transition: box-shadow .15s, transform .15s; } .ic2:hover { box-shadow: 0 8px 20px rgba(15,23,42,.1); transform: translateY(-2px); }
+    .ic2 .h { display: flex; justify-content: space-between; gap: 8px; align-items: start; } .ic2 .h b { font-size: .98rem; line-height: 1.25; } .ic2 .cat { font-size: .68rem; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+    .ic2 .big { font-size: 1.6rem; font-weight: 800; color: var(--accent-dark); line-height: 1; } .ic2 .big small { font-size: .75rem; color: var(--muted); font-weight: 600; }
+    .pb { height: 8px; border-radius: 99px; background: #e5e7eb; overflow: hidden; position: relative; } .pb i { display: block; height: 100%; border-radius: 99px; } .pb.ok i { background: #16a34a; } .pb.low i { background: #f59e0b; } .pb.out i { background: #dc2626; }
+    .ic2 .m { display: flex; justify-content: space-between; font-size: .74rem; color: var(--muted); } .ic2 .ac { display: flex; gap: 6px; } .ic2 .ac button { flex: 1; padding: 6px 4px; font-size: .78rem; }
+    .seg2 { display: flex; gap: 6px; background: #eef2f7; border-radius: 14px; padding: 4px; margin-bottom: 12px; } .seg2 button { flex: 1; border: 0; background: transparent; color: var(--muted); box-shadow: none; padding: 9px 6px; border-radius: 10px; font-weight: 800; } .seg2 button.on { background: #fff; color: var(--accent-dark); box-shadow: 0 1px 4px rgba(15,23,42,.15); } .seg2 button.on.rec { color: #166534; } .seg2 button.on.use { color: #1e40af; } .seg2 button.on.exp { color: #991b1b; }
+    .form { max-width: 760px; } .combo { position: relative; } .cbl { position: absolute; z-index: 30; left: 0; right: 0; top: 100%; background: #fff; border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 10px 26px rgba(15,23,42,.18); max-height: 260px; overflow: auto; margin-top: 4px; } .cbo { padding: 8px 12px; cursor: pointer; display: flex; justify-content: space-between; gap: 8px; align-items: center; } .cbo.on, .cbo:hover { background: var(--accent-soft); } .cbo small { color: var(--muted); }
+    .info { background: var(--accent-soft); border-radius: 14px; padding: 10px 12px; margin: 8px 0 12px; font-size: .86rem; display: none; } .info .r { display: flex; flex-wrap: wrap; gap: 6px 18px; } .info b { color: var(--accent-dark); }
+    .pvw { border-radius: 12px; padding: 8px 12px; margin: 8px 0; font-weight: 700; font-size: .9rem; display: none; } .pvw.g { background: #dcfce7; color: #166534; } .pvw.a { background: #fef3c7; color: #92400e; } .pvw.r { background: #fee2e2; color: #991b1b; }
+    .fab { position: fixed; right: 18px; bottom: 22px; width: 56px; height: 56px; border-radius: 50%; font-size: 1.8rem; line-height: 1; padding: 0; box-shadow: 0 8px 22px rgba(13,148,136,.45); z-index: 40; } @media (min-width: 1100px) { .fab { right: 40px; } }
+    .drw { position: fixed; inset: 0; z-index: 60; } .drw-bg { position: absolute; inset: 0; background: rgba(15,23,42,.45); } .drw-p { position: absolute; right: 0; top: 0; bottom: 0; width: min(720px, 100%); background: var(--bg, #f4f8fc); overflow: auto; padding: 16px; box-shadow: -10px 0 30px rgba(15,23,42,.25); }
+    .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 99px; font-weight: 700; z-index: 80; box-shadow: 0 8px 24px rgba(0,0,0,.3); }
+    .mini { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin: 10px 0; } .mini div { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px; } .mini small { display: block; color: var(--muted); font-size: .66rem; font-weight: 800; text-transform: uppercase; } .mini b { font-size: 1.05rem; color: var(--accent-dark); }
+    #pr { display: none; }
+    @page { size: A4 landscape; margin: 7mm; }
+    @media print {
+      .container > *:not(#pr) { display: none !important; } #pr { display: block !important; color: #0f172a; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .container { max-width: none !important; padding: 0 !important; }
+    }
+    .rp .ph { display: flex; align-items: center; gap: 12px; background: linear-gradient(110deg, var(--accent-dark), var(--accent)); color: #fff; border-radius: 10px; padding: 8px 14px; margin-bottom: 8px; }
+    .rp .ph img { width: 38px; height: 38px; border-radius: 9px; background: #fff; } .rp .ph .a { font-size: .72rem; font-weight: 700; opacity: .9; letter-spacing: .4px; } .rp .ph .t { font-size: 1.15rem; font-weight: 800; } .rp .ph .m { margin-left: auto; text-align: right; font-size: .78rem; }
+    .rp h3 { margin: 12px 0 4px; font-size: .95rem; color: var(--accent-dark); } .rp table { border-collapse: collapse; width: 100%; font-size: .78rem; margin-bottom: 6px; } .rp th { background: var(--accent-soft); color: var(--accent-dark); text-align: left; padding: 4px 6px; font-size: .68rem; text-transform: uppercase; } .rp td { padding: 3px 6px; border-bottom: 1px solid #e2e8f0; } .rp td.num, .rp th.num { text-align: right; }
+    .rp .sg { display: flex; justify-content: flex-end; gap: 60px; margin-top: 26px; } .rp .sg div { width: 200px; border-top: 1px solid #94a3b8; padding-top: 3px; font-weight: 700; font-size: .8rem; color: #475569; }
+    @media print { .rp { font-size: 9pt; } .rp table { font-size: 7.6pt; } .rp tr { break-inside: avoid; } .rp h3 { break-after: avoid; } }
+    @media (max-width: 720px) { .tbl { min-width: 560px; } }
+  </style>
+  <script src="../js/common.js" defer></script>
+  <script src="../js/auth.js" defer></script>
+</head>
+<body data-theme="neubauer">
+  <div class="container wide">
+    <a href="../index.html" class="back-link">← Back to Viro Lab Toolkit</a>
+    <div class="page-head">
+      <img src="../icons/icon-192.png" alt="" />
+      <div class="titles"><h1>Viro Lab Toolkit</h1><span class="page-chip">Stock &amp; Inventory</span></div>
+    </div>
+
+    <!-- section list -->
+    <div id="vSec">
+      <div class="note ok" style="display:block">🔒 Each section keeps its own stock list, encrypted with a 6-digit passcode. Only people who know the passcode can open it.</div>
+      <div class="hint" id="sync" style="margin:6px 0"></div>
+      <h2>Sections</h2>
+      <div class="secs" id="secList"></div>
+      <details id="addSec"><summary>+ Add a section</summary>
+        <div class="grid4" style="margin-top:10px">
+          <div class="field"><label for="nsName">Section name</label><input type="text" id="nsName" placeholder="e.g. Serology, Molecular, Virology" /></div>
+          <div class="field"><label for="nsPin">6-digit passcode</label><input type="password" id="nsPin" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••••" /></div>
+          <div class="field"><label for="nsPin2">Repeat passcode</label><input type="password" id="nsPin2" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••••" /></div>
+          <button type="button" id="nsAdd">Create section</button>
+        </div>
+        <p class="hint">Write the passcode down and share it only with the people of that section. It cannot be recovered if everyone forgets it.</p>
+        <div class="note err" id="nsErr" style="display:none"></div>
+      </details>
+    </div>
+
+    <!-- passcode prompt -->
+    <div id="vLock" style="display:none"><div class="lockbox">
+      <h2 id="lkName" style="margin:0 0 4px"></h2><p class="hint">Enter the 6-digit passcode</p>
+      <input type="password" class="pin" id="lkPin" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••••" />
+      <div class="note err" id="lkErr" style="display:none;margin-top:8px"></div>
+      <div class="action-row" style="justify-content:center"><button type="button" id="lkOk">Open</button><button type="button" class="secondary" id="lkBack">Back</button></div>
+    </div></div>
+
+    <!-- section content -->
+    <div id="vMain" style="display:none">
+      <div class="appbar"><div class="ab-l"><span class="ab-ic">📦</span><div><b id="mName"></b><small id="mSync"></small></div></div><div class="ab-r"><button type="button" class="secondary" id="mLock">🔒 Lock</button></div></div>
+      <div class="seg nav" id="tabs">
+        <button type="button" class="active" data-tab="ov">🏠 Overview</button>
+        <button type="button" data-tab="items">📋 Items</button>
+        <button type="button" data-tab="entry">➕ New entry</button>
+        <button type="button" data-tab="ledger">🧾 Ledger</button>
+        <button type="button" data-tab="rep">📊 Reports</button>
+        <button type="button" data-tab="set">⚙️ Settings</button>
+      </div>
+      <section class="panel active" id="panel-ov"></section>
+      <section class="panel" id="panel-items"></section>
+      <section class="panel" id="panel-entry"></section>
+      <section class="panel" id="panel-ledger"></section>
+      <section class="panel" id="panel-rep"></section>
+      <section class="panel" id="panel-set"></section>
+      <button type="button" class="fab" id="fab" title="New entry">＋</button>
+    </div>
+    <div id="drw" class="drw" style="display:none"><div class="drw-bg" id="drwBg"></div><div class="drw-p" id="drwP"></div></div>
+    <div id="toast" class="toast" style="display:none"></div>
+    <div id="pr" class="rp"></div>
+    <div class="version-tag">Viro Lab Toolkit • v5.18</div>
+  </div>
+  <script>
+  window.addEventListener('DOMContentLoaded', () => {
+    const { $, esc } = VC, DEV = (VC.store.get('viro_dev', null) || (() => { const d = Math.random().toString(36).slice(2); VC.store.set('viro_dev', d); return d; })());
+    const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
+    const now = () => Date.now();
+    const todayS = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+    const addD = (iso, n) => new Date(Date.parse(iso) + n * 864e5).toISOString().slice(0, 10);
+    const diff = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+    const fd = iso => iso ? iso.split('-').reverse().join('-') : '';
+    const N = v => { const x = parseFloat(v); return isNaN(x) ? 0 : x; };
+    const inr = (x, d = 2) => { if (x === null || x === undefined || isNaN(x)) return '—'; const neg = x < 0; let [a, b = ''] = Math.abs(x).toFixed(d).split('.'); b = b.replace(/0+$/, ''); const l3 = a.slice(-3), rest = a.slice(0, -3); a = (rest ? rest.replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' : '') + l3; return (neg ? '-' : '') + a + (b ? '.' + b : ''); };
+    const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const me = () => (window.VCAuth && VCAuth.state.user ? VCAuth.who() : '') || VC.store.get('viro_user_name', '') || '';
+
+    /* ---------- crypto (AES-GCM, key from passcode via PBKDF2) ---------- */
+    const enc = new TextEncoder(), dec = new TextDecoder();
+    const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return btoa(s); };
+    const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+    async function deriveKey(code, salt) { const km = await crypto.subtle.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveKey']); return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 200000, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); }
+    async function gz(u8, mode) { const cs = mode === 'c' ? new CompressionStream('gzip') : new DecompressionStream('gzip'); return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(cs)).arrayBuffer()); }
+    async function encryptData(key, obj) { let raw = enc.encode(JSON.stringify(obj)), z = 0; if (window.CompressionStream) { raw = await gz(raw, 'c'); z = 1; } const iv = crypto.getRandomValues(new Uint8Array(12)); return { iv: b64(iv), ct: b64(new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, raw))), z }; }
+    async function decryptData(key, blob) { let raw = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(blob.iv) }, key, unb64(blob.ct))); if (blob.z) raw = await gz(raw, 'd'); return JSON.parse(dec.decode(raw)); }
+
+    /* ---------- data model ---------- */
+    const ARR = ['products', 'rec', 'use', 'exp', 'open', 'closed'];
+    const newData = () => ({ products: [], rec: [], use: [], exp: [], open: [], closed: [], tomb: {}, floor: '' });
+    let IDX = VC.store.get('viro_inv_idx', { list: [], savedAt: 0 });
+    let S = null;
+    let UI = { tab: 'dash', f: {}, edit: {}, rep: { kind: 'master', per: 'month', from: '', to: '', prod: '', extra: false, alerts: true } };
+    const P = id => S.D.products.find(p => p.id === id);
+    const pn = id => (P(id) || { n: '(deleted product)' }).n;
+
+    function merge(a, b) {
+      const out = newData(); out.floor = (a.floor || '') > (b.floor || '') ? a.floor : (b.floor || '');
+      out.tomb = Object.assign({}, a.tomb); Object.entries(b.tomb || {}).forEach(([k, v]) => { if (!(out.tomb[k] >= v)) out.tomb[k] = v; });
+      ARR.forEach(k => { const m = new Map(); [...(a[k] || []), ...(b[k] || [])].forEach(it => { const o = m.get(it.id); if (!o || (it.u || 0) > (o.u || 0)) m.set(it.id, it); });
+        out[k] = [...m.values()].filter(it => !(out.tomb[it.id] >= (it.u || 0)) && !((k === 'rec' || k === 'use' || k === 'exp') && out.floor && it.d <= out.floor && !it.keep)); });
+      const cut = now() - 120 * 864e5; Object.keys(out.tomb).forEach(k => { if (out.tomb[k] < cut) delete out.tomb[k]; });
+      return out;
+    }
+
+    /* ---------- calculations ---------- */
+    function stockAt(pid, date) {
+      const p = P(pid), ps = p ? N(p.ps) || 1 : 1, D = S.D; let t = 0;
+      D.open.forEach(o => { if (o.p === pid && o.d <= date) t += N(o.t); });
+      D.rec.forEach(r => { if (r.p === pid && r.d <= date) t += N(r.q) * ps; });
+      D.exp.forEach(r => { if (r.p === pid && r.d <= date) t -= N(r.q) * ps; });
+      D.use.forEach(r => { if (r.p === pid && r.d <= date) t -= N(r.t) + N(r.c); });
+      return t;
+    }
+    function lotInfo(asOf) {
+      const D = S.D, out = [];
+      D.rec.forEach(r => { const lot = (r.lot || '').trim().toLowerCase(), done = lot ? D.exp.filter(e => e.p === r.p && (e.lot || '').trim().toLowerCase() === lot).reduce((t, e) => t + N(e.q), 0) : 0, pend = Math.max(0, N(r.q) - done), days = r.ex ? diff(asOf, r.ex) : null;
+        const st = !r.ex ? 'n' : (pend <= 0 && days < 0) ? 'disc' : days < 0 ? 'exp' : days <= 30 ? 'x30' : days <= 90 ? 'x90' : 'ok'; out.push({ r, pend, days, st }); });
+      return out;
+    }
+    function lastYearMonth(pid, y, m) { let t = 0; S.D.use.forEach(u => { if (u.p === pid && u.d.slice(0, 4) === String(y) && +u.d.slice(5, 7) === m + 1) t += N(u.t) + N(u.c); });
+      S.D.closed.filter(c => c.y === y).forEach(c => { const row = c.rows.find(x => x.p === pid); if (row && row.mon) t += N(row.mon[m]); }); return t; }
+    function master(asOf = todayS()) {
+      const D = S.D, win0 = addD(asOf, -90);
+      return D.products.map((p, i) => {
+        const ps = N(p.ps) || 1, avail = stockAt(p.id, asOf), packs = avail / ps, min = N(p.min), lead = N(p.lead) || 45;
+        const u90 = D.use.filter(u => u.p === p.id && u.d > win0 && u.d <= asOf), tot90 = u90.reduce((t, u) => t + N(u.t) + N(u.c), 0), first = u90.length ? u90.map(u => u.d).sort()[0] : null;
+        const span = first ? Math.min(90, Math.max(14, diff(first, asOf) + 1)) : 90, daily = tot90 / span, conf = u90.length >= 10 ? 'High' : u90.length >= 3 ? 'Medium' : u90.length ? 'Low' : 'No data';
+        const nm = new Date(asOf + 'T00:00:00Z'), m = (nm.getUTCMonth() + 1) % 12, lym = lastYearMonth(p.id, nm.getUTCFullYear() - 1 + (nm.getUTCMonth() === 11 ? 1 : 0), m), base = daily * 30.4, fac = base > 0 && lym > 0 ? lym / base : 1;
+        const risk = fac >= 1.3 ? 'High' : fac <= 0.7 ? 'Low' : 'Normal', adj = daily * Math.max(1, fac);
+        const left = daily > 0 ? avail / daily : null, orderBy = adj > 0 ? addD(asOf, Math.floor(avail / adj - lead)) : '', due = !!orderBy && orderBy <= addD(asOf, 14), over = !!orderBy && orderBy < asOf;
+        const sugg = adj > 0 ? Math.max(0, Math.ceil((adj * (lead + 30) - avail) / ps)) : 0;
+        const rc = D.rec.filter(r => r.p === p.id).map(r => r.d).sort().pop() || '';
+        const status = packs <= 0 ? 'OUT' : packs < min ? 'LOW' : 'OK';
+        return { i: i + 1, val: Math.max(0, packs) * N(p.cost), p, ps, avail, packs, min, lead, daily, conf, left, orderBy, due, over, sugg, rc, risk, lym, tot90, n90: u90.length, status, upd: Math.max(N(p.u), ...D.rec.filter(r => r.p === p.id).map(r => N(r.u)), ...D.use.filter(r => r.p === p.id).map(r => N(r.u)), ...D.exp.filter(r => r.p === p.id).map(r => N(r.u))) };
+      });
+    }
+
+    /* ---------- persistence & sync ---------- */
+    let FSr = null, unsubIdx = null, unsubSec = null, saveT = null, lockT = null, fails = 0, failUntil = 0;
+    const fdt = ms => ms ? new Date(ms).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+    const setSync = t => { $('sync').textContent = t; $('mSync').textContent = t; };
+    const secRef = id => FSr && FSr.ref ? VCAuth.docRef('inv_' + id) : null;
+    function saveIdxLocal() { VC.store.set('viro_inv_idx', IDX); }
+    async function pushIdx() { const ref = FSr && VCAuth.docRef('inv_sections'); if (!ref) return; try { await VCAuth.fs.setDoc(ref, { json: JSON.stringify(IDX.list), savedAt: IDX.savedAt, by: DEV }); } catch (e) { setSync('Sync failed — saved on this device'); } }
+    function touchSave() { if (!S) return; clearTimeout(saveT); setSync('Saving…'); saveT = setTimeout(persist, 700); }
+    async function persist() {
+      if (!S) return; const D = S.D; const cut = now() - 120 * 864e5; Object.keys(D.tomb).forEach(k => { if (D.tomb[k] < cut) delete D.tomb[k]; });
+      const blob = await encryptData(S.key, D), rec = Object.assign(blob, { savedAt: now(), by: DEV }); S.savedAt = rec.savedAt; VC.store.set('viro_inv_' + S.id, rec); S.kb = Math.round(JSON.stringify(rec).length / 1024);
+      const ref = FSr && VCAuth.docRef('inv_' + S.id);
+      if (ref) { try { await VCAuth.fs.setDoc(ref, rec); setSync('🔒 Synced · saved ' + fdt(rec.savedAt)); } catch (e) { setSync('Sync failed — saved on this device'); } } else setSync(FSr === null ? 'Saved on this device (sign in to sync)' : 'Saved on this device');
+      if (UI.tab === 'set') renderTab();
+    }
+    const sig = D => ARR.map(k => (D[k] || []).map(x => x.id + ':' + (x.u || 0)).sort().join(',')).join('|') + '|' + (D.floor || '') + '|' + Object.keys(D.tomb || {}).sort().join(',');
+    function subscribeSection() {
+      if (unsubSec) { unsubSec(); unsubSec = null; } const ref = S && VCAuth.docRef ? VCAuth.docRef('inv_' + S.id) : null; if (!ref) return; const id = S.id;
+      unsubSec = VCAuth.fs.onSnapshot(ref, async snap => {
+        if (!S || S.id !== id || snap.metadata.hasPendingWrites) return;
+        if (!snap.exists()) { persist(); return; }
+        const r = snap.data(); if (r.savedAt <= (S.savedAt || 0)) { if (r.savedAt < S.savedAt) persist(); else setSync('🔒 Synced'); return; }
+        try { const rd = await decryptData(S.key, r), m = merge(S.D, rd), changed = sig(m) !== sig(rd); S.D = m; S.savedAt = r.savedAt; VC.store.set('viro_inv_' + S.id, r); renderTab(); setSync('🔒 Synced (updated from another device)'); if (changed) touchSave(); }
+        catch (e) { lock('The passcode of this section was changed or the data could not be read. Enter the passcode again.'); }
+      }, () => setSync('No access — saved on this device'));
+    }
+    if (window.VCAuth) VCAuth.onState(st => {
+      if (unsubIdx) { unsubIdx(); unsubIdx = null; } if (unsubSec) { unsubSec(); unsubSec = null; }
+      const ref = VCAuth.docRef('inv_sections'); FSr = ref ? { ref } : (st.offline ? false : null);
+      if (!ref) { setSync(st.offline ? 'Offline — saved on this device' : st.user ? 'Join a department to sync — saved on this device' : 'Sign in to sync with your department — saved on this device'); return; }
+      unsubIdx = VCAuth.fs.onSnapshot(ref, snap => {
+        if (snap.metadata.hasPendingWrites) return;
+        if (snap.exists()) { try { const rl = JSON.parse(snap.data().json), m = new Map(); [...IDX.list, ...rl].forEach(x => { const o = m.get(x.id); if (!o || (x.u || 0) > (o.u || 0)) m.set(x.id, x); }); const nl = [...m.values()]; if (JSON.stringify(nl.map(x => x.id + x.u).sort()) !== JSON.stringify(IDX.list.map(x => x.id + x.u).sort())) { IDX.list = nl; IDX.savedAt = now(); saveIdxLocal(); renderSecs(); } if (nl.length !== rl.length || nl.some(x => !rl.find(y => y.id === x.id && (y.u || 0) === (x.u || 0)))) pushIdx(); } catch (e) { /* ignore */ } }
+        else if (IDX.list.length) pushIdx();
+        setSync('🔒 Synced with ' + (st.deptName || st.dept));
+      }, () => setSync('No access — saved on this device'));
+      if (S) subscribeSection();
+    });
+
+    /* ---------- sections, passcode ---------- */
+    const showV = v => { ['vSec', 'vLock', 'vMain'].forEach(x => $(x).style.display = x === v ? '' : 'none'); };
+    function renderSecs() {
+      const L = IDX.list.filter(x => !x.del);
+      $('secList').innerHTML = L.length ? L.map(x => `<button type="button" class="sc" data-sec="${x.id}"><b>🔒 ${esc(x.name)}</b><small>Tap to enter the passcode</small></button>`).join('') : '<p class="hint">No sections yet. Add one below — for example Serology, Molecular or Virology.</p>';
+      $('secList').querySelectorAll('[data-sec]').forEach(b => b.addEventListener('click', () => askPin(b.dataset.sec)));
+    }
+    let pending = null;
+    function askPin(id, msg) { pending = IDX.list.find(x => x.id === id); $('lkName').textContent = '🔒 ' + pending.name; $('lkPin').value = ''; $('lkErr').style.display = msg ? '' : 'none'; $('lkErr').textContent = msg || ''; showV('vLock'); setTimeout(() => $('lkPin').focus(), 50); }
+    async function tryOpen() {
+      const pin = $('lkPin').value.trim(), err = m => { $('lkErr').textContent = m; $('lkErr').style.display = ''; };
+      if (now() < failUntil) return err('Too many wrong attempts. Wait ' + Math.ceil((failUntil - now()) / 1000) + ' seconds.');
+      if (!/^\d{6}$/.test(pin)) return err('Enter the 6-digit passcode.');
+      $('lkOk').disabled = true;
+      try {
+        const key = await deriveKey(pin, unb64(pending.salt)); let blob = VC.store.get('viro_inv_' + pending.id, null), D = null;
+        const ref = VCAuth && VCAuth.docRef ? VCAuth.docRef('inv_' + pending.id) : null;
+        if (ref && (!blob)) { try { const s = await VCAuth.fs.getDoc(ref); if (s.exists()) blob = s.data(); } catch (e) { /* offline */ } }
+        if (!blob) return err('The data of this section is not available on this device yet. Open it once while online.');
+        try { D = await decryptData(key, blob); } catch (e) { if (ref) { try { const s = await VCAuth.fs.getDoc(ref); if (s.exists()) { blob = s.data(); D = await decryptData(key, blob); VC.store.set('viro_inv_' + pending.id, blob); } } catch (e2) { /* wrong */ } } }
+        if (!D) { fails++; if (fails >= 5) { failUntil = now() + 30000; fails = 0; } return err('Wrong passcode.'); }
+        fails = 0; ARR.forEach(k => D[k] = D[k] || []); D.tomb = D.tomb || {}; D.floor = D.floor || '';
+        S = { id: pending.id, name: pending.name, salt: pending.salt, key, D, savedAt: blob.savedAt || 0, kb: Math.round(JSON.stringify(blob).length / 1024) };
+        UI.tab = 'ov'; UI.f = {}; UI.ent = null; UI.view = UI.view || 'cards'; $('mName').textContent = S.name; showV('vMain'); setTab('ov'); resetLock(); subscribeSection();
+      } finally { $('lkOk').disabled = false; }
+    }
+    function lock(msg) { clearTimeout(lockT); if (unsubSec) { unsubSec(); unsubSec = null; } const id = S && S.id; S = null; document.body.classList.remove('printing'); $('pr').innerHTML = ''; if (msg && id) askPin(id, msg); else { renderSecs(); showV('vSec'); } }
+    function resetLock() { clearTimeout(lockT); if (S) lockT = setTimeout(() => lock('Locked after 5 minutes of inactivity.'), 5 * 60000); }
+    ['click', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, () => { if (S) resetLock(); }, { passive: true }));
+    $('lkOk').addEventListener('click', tryOpen); $('lkPin').addEventListener('keydown', e => { if (e.key === 'Enter') tryOpen(); }); $('lkBack').addEventListener('click', () => { pending = null; showV('vSec'); });
+    $('mLock').addEventListener('click', () => lock());
+    $('nsAdd').addEventListener('click', async () => {
+      const name = $('nsName').value.trim(), a = $('nsPin').value.trim(), b = $('nsPin2').value.trim(), er = $('nsErr'); er.style.display = '';
+      if (!name) return er.textContent = 'Enter a section name.'; if (IDX.list.some(x => !x.del && x.name.toLowerCase() === name.toLowerCase())) return er.textContent = 'A section with this name already exists.';
+      if (!/^\d{6}$/.test(a)) return er.textContent = 'The passcode must be exactly 6 digits.'; if (a !== b) return er.textContent = 'The two passcodes do not match.';
+      er.style.display = 'none'; const salt = crypto.getRandomValues(new Uint8Array(16)), id = uid(), key = await deriveKey(a, salt), D = newData();
+      IDX.list.push({ id, name, salt: b64(salt), u: now() }); IDX.savedAt = now(); saveIdxLocal();
+      const rec = Object.assign(await encryptData(key, D), { savedAt: now(), by: DEV }); VC.store.set('viro_inv_' + id, rec);
+      pushIdx(); const ref = VCAuth.docRef && VCAuth.docRef('inv_' + id); if (ref) VCAuth.fs.setDoc(ref, rec).catch(() => {});
+      $('nsName').value = $('nsPin').value = $('nsPin2').value = ''; $('addSec').open = false; renderSecs();
+    });
+
+    /* ---------- screens ---------- */
+    const setTab = VC.tabs('tabs', name => { UI.tab = name; renderTab(); $('fab').style.display = name === 'entry' ? 'none' : ''; });
+    const toast = t => { const e = $('toast'); e.textContent = t; e.style.display = ''; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = 'none', 2200); };
+    const bdg = st => ({ OK: '<span class="bd b-ok">In stock</span>', LOW: '<span class="bd b-low">Low</span>', OUT: '<span class="bd b-out">Out of stock</span>' }[st] || '');
+    const lotBdg = x => ({ ok: '<span class="bd b-ok">OK</span>', x90: '<span class="bd b-soon">Expiring ≤ 90 d</span>', x30: '<span class="bd b-out">Expiring ≤ 30 d</span>', exp: '<span class="bd b-out">Expired — discard</span>', disc: '<span class="bd b-n">Discarded</span>', n: '<span class="bd b-n">No expiry</span>' }[x.st]);
+    const tbl = (heads, rows, empty) => rows.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr>${heads.map(h => `<th${/^#r /.test(h) ? ' class="num"' : ''}>${esc(h.replace(/^#r /, ''))}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td${/^#r /.test(heads[i]) ? ' class="num"' : ''}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : `<p class="hint">${empty}</p>`;
+    const packsTxt = m => inr(m.packs, 2);
+    const leftTxt = m => m.left === null ? '—' : m.left > 999 ? '999+' : inr(m.left, 0) + ' d';
+    const TYPE = { rec: ['Received', '＋', 'tp-rec'], use: ['Used', '−', 'tp-use'], exp: ['Expired', '!', 'tp-exp'] };
+    const openEntry = (type, p, id) => { UI.ent = { type, p: p || '', id: id || null }; setTab('entry'); };
+    function renderTab() { if (!S) return; ({ ov, items: itemsTab, entry: entryTab, ledger: ledgerTab, rep: repTab, set: setTabSettings }[UI.tab] || ov)(); }
+    const allTx = () => ['rec', 'use', 'exp'].flatMap(k => S.D[k].map(x => Object.assign({ k }, x))).sort((a, b) => b.d.localeCompare(a.d) || N(b.u) - N(a.u));
+    const txText = x => x.k === 'use' ? `${inr(N(x.t), 0)} tests${N(x.c) ? ' + ' + inr(N(x.c), 0) + ' controls' : ''}` : `${inr(N(x.q), 2)} pack${N(x.q) === 1 ? '' : 's'}${x.lot ? ' · lot ' + esc(x.lot) : ''}`;
+
+    function donut(parts) {
+      const tot = parts.reduce((t, p) => t + p.v, 0) || 1; let a = -Math.PI / 2; const R = 52, r = 34, c = 64;
+      const arcs = parts.filter(p => p.v > 0).map(p => { const f = p.v / tot, b = a + f * 2 * Math.PI - (f === 1 ? 0.0001 : 0), x = k => c + k * Math.cos(a), y = k => c + k * Math.sin(a), x2 = k => c + k * Math.cos(b), y2 = k => c + k * Math.sin(b), lg = f > .5 ? 1 : 0; const d = `M${x(R)},${y(R)} A${R},${R} 0 ${lg} 1 ${x2(R)},${y2(R)} L${x2(r)},${y2(r)} A${r},${r} 0 ${lg} 0 ${x(r)},${y(r)}Z`; a = b; return `<path d="${d}" fill="${p.c}"/>`; }).join('');
+      return `<svg viewBox="0 0 128 128" style="width:130px;height:130px">${arcs}<text x="64" y="62" text-anchor="middle" font-size="22" font-weight="800" fill="#0f172a">${parts.reduce((t, p) => t + p.v, 0)}</text><text x="64" y="78" text-anchor="middle" font-size="9" fill="#64748b">ITEMS</text></svg>`;
+    }
+    function bars(vals, labels, color = 'var(--accent)') {
+      const W = 520, H = 110, mx = Math.max(1, ...vals), bw = W / vals.length;
+      return `<svg viewBox="0 0 ${W} ${H + 24}" style="width:100%;height:auto">${vals.map((v, i) => `<rect x="${i * bw + 5}" y="${H - v / mx * H}" width="${bw - 10}" height="${Math.max(2, v / mx * H)}" rx="4" fill="${color}" opacity="${v ? 1 : .25}"/><text x="${i * bw + bw / 2}" y="${H + 15}" font-size="10" text-anchor="middle" fill="#64748b">${labels[i]}</text>${v ? `<text x="${i * bw + bw / 2}" y="${H - v / mx * H - 4}" font-size="9" text-anchor="middle" fill="#334155">${v >= 1000 ? inr(v, 0) : v}</text>` : ''}`).join('')}</svg>`;
+    }
+    const last12 = () => { const out = []; const d = new Date(); d.setDate(1); for (let i = 11; i >= 0; i--) { const x = new Date(d.getFullYear(), d.getMonth() - i, 1); out.push(x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0')); } return out; };
+    const usageSeries = pid => last12().map(m => S.D.use.filter(u => (!pid || u.p === pid) && u.d.slice(0, 7) === m).reduce((t, u) => t + N(u.t) + N(u.c), 0));
+    const mlabels = () => last12().map(m => MON[+m.slice(5) - 1]);
+
+    /* ---- overview ---- */
+    function ov() {
+      const D = S.D, el = $('panel-ov');
+      if (!D.products.length) { el.innerHTML = `<div class="card" style="text-align:center;padding:30px"><div style="font-size:2.6rem">📦</div><h3>Welcome to ${esc(S.name)} stock</h3><p class="hint">Start by adding your items (kits, reagents, consumables). Then record what you receive and use — the app does the rest: remaining stock, low-stock and expiry alerts, reorder dates and reports.</p><button type="button" id="ovAdd">+ Add your first item</button></div>`; $('ovAdd').addEventListener('click', () => { UI.add = true; setTab('items'); }); return; }
+      const M = master(), L = lotInfo(todayS()), low = M.filter(m => m.status !== 'OK'), due = M.filter(m => m.due), soon = L.filter(x => x.pend > 0 && (x.st === 'x30' || x.st === 'x90')), expd = L.filter(x => x.pend > 0 && x.st === 'exp'), val = M.reduce((t, m) => t + m.val, 0);
+      const kpi = (ic, k, v, c) => `<div class="kpi ${c || ''}"><div class="ic">${ic}</div><div><div class="k">${k}</div><div class="v">${v}</div></div></div>`;
+      const al = [];
+      expd.forEach(x => al.push(`<div class="al r"><div class="t"><b>${esc(pn(x.r.p))}</b> — lot ${esc(x.r.lot || '—')} expired on ${fd(x.r.ex)}<small>${inr(x.pend, 2)} pack(s) still in stock — discard and record it</small></div><button type="button" class="secondary xb" data-ex="${x.r.p}|${esc(x.r.lot || '')}">Discard</button></div>`));
+      low.forEach(m => al.push(`<div class="al ${m.status === 'OUT' ? 'r' : 'a'}"><div class="t"><b>${esc(m.p.n)}</b> — ${m.status === 'OUT' ? 'out of stock' : 'low stock'}<small>${packsTxt(m)} pack(s) · minimum ${inr(m.min, 2)}${m.orderBy ? ' · order by ' + fd(m.orderBy) : ''}${m.sugg ? ' · suggested order ' + m.sugg + ' pack(s)' : ''}</small></div><button type="button" class="secondary xb" data-rc="${m.p.id}">Receive</button></div>`));
+      due.filter(m => m.status === 'OK').forEach(m => al.push(`<div class="al a"><div class="t"><b>${esc(m.p.n)}</b> — ${m.over ? 'reorder overdue' : 'reorder soon'}<small>Order by ${fd(m.orderBy)} · about ${leftTxt(m)} of stock · suggested ${m.sugg} pack(s)</small></div><button type="button" class="secondary xb" data-rc="${m.p.id}">Receive</button></div>`));
+      soon.sort((a, b) => a.days - b.days).forEach(x => al.push(`<div class="al ${x.st === 'x30' ? 'r' : 'a'}"><div class="t"><b>${esc(pn(x.r.p))}</b> — lot ${esc(x.r.lot || '—')} expires in ${x.days} day(s)<small>${fd(x.r.ex)} · ${inr(x.pend, 2)} pack(s)</small></div></div>`));
+      const parts = [{ v: M.filter(m => m.status === 'OK').length, c: '#16a34a' }, { v: M.filter(m => m.status === 'LOW').length, c: '#f59e0b' }, { v: M.filter(m => m.status === 'OUT').length, c: '#dc2626' }];
+      el.innerHTML = `<div class="kpis">${kpi('📦', 'Items', M.length)}${kpi('💰', 'Stock value', val ? '₹ ' + inr(val, 0) : '—')}${kpi('⚠️', 'Low / out of stock', low.length, low.length ? 'bad' : '')}${kpi('🛒', 'Reorder due', due.length, due.length ? 'warn' : '')}${kpi('⏳', 'Expiring ≤ 90 days', soon.length, soon.length ? 'warn' : '')}${kpi('🗑️', 'Expired to discard', expd.length, expd.length ? 'bad' : '')}</div>
+      <div class="bar" style="margin-bottom:12px"><button type="button" id="qR">＋ Receive stock</button><button type="button" class="secondary" id="qU">− Record usage</button><button type="button" class="secondary" id="qE">! Discard expired</button></div>
+      <div class="cols2"><div><div class="card"><h3>Needs attention</h3>${al.length ? al.join('') : '<div class="al g"><div class="t"><b>All good</b><small>No low stock, reorder or expiry alerts right now.</small></div></div>'}</div>
+      <div class="card"><h3>Usage — last 12 months <small class="hint">(tests incl. controls, all items)</small></h3>${bars(usageSeries(), mlabels())}</div></div>
+      <div><div class="card"><h3>Stock health</h3><div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">${donut(parts)}<div style="font-size:.85rem;line-height:1.9"><span class="bd b-ok">${parts[0].v}</span> in stock<br><span class="bd b-low">${parts[1].v}</span> low<br><span class="bd b-out">${parts[2].v}</span> out of stock</div></div></div>
+      <div class="card"><h3>Recent activity</h3><ul class="feed">${allTx().slice(0, 10).map(x => `<li><span class="dot ${TYPE[x.k][2]}">${TYPE[x.k][1]}</span><div><b>${esc(pn(x.p))}</b> — ${txText(x)}<small>${fd(x.d)}${x.by ? ' · ' + esc(x.by) : ''}${x.r ? ' · ' + esc(x.r) : ''}</small></div></li>`).join('') || '<li class="hint">No activity yet.</li>'}</ul></div></div></div>`;
+      $('qR').addEventListener('click', () => openEntry('rec')); $('qU').addEventListener('click', () => openEntry('use')); $('qE').addEventListener('click', () => openEntry('exp'));
+      el.querySelectorAll('[data-rc]').forEach(b => b.addEventListener('click', () => openEntry('rec', b.dataset.rc)));
+      el.querySelectorAll('[data-ex]').forEach(b => b.addEventListener('click', () => { const [p, lot] = b.dataset.ex.split('|'); UI.ent = { type: 'exp', p, id: null, lot }; setTab('entry'); }));
+    }
+
+    /* ---- items ---- */
+    function itemsTab() {
+      const D = S.D, el = $('panel-items'), F = UI.f.items = UI.f.items || { q: '', st: 'all', cat: '', sort: 'name' }; let M = master();
+      const cats = [...new Set(D.products.map(p => p.cat).filter(Boolean))].sort(), L = lotInfo(todayS()), expSet = new Set(L.filter(x => x.pend > 0 && ['x30', 'x90', 'exp'].includes(x.st)).map(x => x.r.p));
+      M = M.filter(m => (!F.q || (m.p.n + ' ' + (m.p.cat || '') + ' ' + (m.p.loc || '')).toLowerCase().includes(F.q.toLowerCase())) && (!F.cat || m.p.cat === F.cat) && (F.st === 'all' || (F.st === 'ok' && m.status === 'OK') || (F.st === 'low' && m.status === 'LOW') || (F.st === 'out' && m.status === 'OUT') || (F.st === 'exp' && expSet.has(m.p.id)) || (F.st === 'due' && m.due)));
+      const key = { name: (a, b) => a.p.n.localeCompare(b.p.n), stock: (a, b) => a.packs / (a.min || 1) - b.packs / (b.min || 1), left: (a, b) => (a.left === null ? 1e9 : a.left) - (b.left === null ? 1e9 : b.left), order: (a, b) => (a.orderBy || '9').localeCompare(b.orderBy || '9') }[F.sort]; M.sort(key);
+      const chip = (v, l) => `<button type="button" class="chp ${F.st === v ? 'on' : ''}" data-st="${v}">${l}</button>`;
+      const card = m => { const cap = Math.max(m.min * 2, m.packs, 1), pct = Math.min(100, Math.max(m.packs > 0 ? 4 : 0, m.packs / cap * 100)); return `<div class="ic2" data-open="${m.p.id}"><div class="h"><div><div class="cat">${esc(m.p.cat || 'Uncategorised')}${m.p.loc ? ' · ' + esc(m.p.loc) : ''}</div><b>${esc(m.p.n)}</b></div>${bdg(m.status)}</div><div class="big">${packsTxt(m)} <small>packs · ${inr(m.avail, 0)} tests</small></div><div class="pb ${m.status.toLowerCase()}"><i style="width:${pct}%"></i></div><div class="m"><span>Min ${inr(m.min, 2)}</span><span>${m.left === null ? 'No usage data' : '≈ ' + leftTxt(m) + ' left'}</span><span>${m.orderBy ? 'Order by ' + fd(m.orderBy) : ''}</span></div><div class="ac"><button type="button" class="secondary" data-rc="${m.p.id}">＋ Receive</button><button type="button" class="secondary" data-us="${m.p.id}">− Use</button></div></div>`; };
+      el.innerHTML = `<div class="tb"><input type="search" id="iQ" placeholder="🔍 Search items, category, location" value="${esc(F.q)}" /><select id="iC"><option value="">All categories</option>${cats.map(c => `<option ${F.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select><select id="iS"><option value="name" ${F.sort === 'name' ? 'selected' : ''}>Sort: name</option><option value="stock" ${F.sort === 'stock' ? 'selected' : ''}>Sort: lowest stock first</option><option value="left" ${F.sort === 'left' ? 'selected' : ''}>Sort: days left</option><option value="order" ${F.sort === 'order' ? 'selected' : ''}>Sort: order-by date</option></select><div class="chips"><button type="button" class="chp ${UI.view === 'cards' ? 'on' : ''}" id="vC">▦ Cards</button><button type="button" class="chp ${UI.view === 'table' ? 'on' : ''}" id="vT">☰ Table</button></div><button type="button" id="iAdd">+ Add item</button></div>
+      <div class="chips" style="margin-bottom:12px">${chip('all', 'All')}${chip('ok', 'In stock')}${chip('low', 'Low')}${chip('out', 'Out')}${chip('due', 'Reorder due')}${chip('exp', 'Expiring / expired')}</div>
+      <div id="iForm"></div>
+      ${UI.view === 'cards' ? (M.length ? `<div class="igrid">${M.map(card).join('')}</div>` : '<p class="hint">No items match. Use “+ Add item” to create one.</p>') : tbl(['Sr', 'Item', 'Category', '#r Packs', '#r Pack size', '#r Tests', '#r Min', 'Status', '#r Days left', '#r Suggested order', 'Order by', 'Seasonal', 'Last received', 'Last updated'], M.map(m => [m.i, `<a href="#" data-open="${m.p.id}"><b>${esc(m.p.n)}</b></a>`, esc(m.p.cat || ''), `<b>${packsTxt(m)}</b>`, inr(m.ps, 0), inr(m.avail, 0), inr(m.min, 2), bdg(m.status), leftTxt(m), inr(m.sugg, 0), m.orderBy ? (m.over ? '<span class="bd b-out">OVERDUE</span> ' : '') + fd(m.orderBy) : '—', m.risk, fd(m.rc) || '—', fdt(m.upd) || '—']), 'No items match.')}
+      <p class="hint">Days left, order-by date and suggested order come from the last 90 days of usage (tests + controls), each item’s lead time, a 30-day safety cover and last year’s usage of the coming month.</p>`;
+      const re = () => itemsTab(); el.querySelector('#iQ').addEventListener('input', e => { F.q = e.target.value; const p = e.target.selectionStart; re(); const q = $('iQ'); q.focus(); q.setSelectionRange(p, p); });
+      $('iC').addEventListener('change', e => { F.cat = e.target.value; re(); }); $('iS').addEventListener('change', e => { F.sort = e.target.value; re(); });
+      el.querySelectorAll('[data-st]').forEach(b => b.addEventListener('click', () => { F.st = b.dataset.st; re(); })); $('vC').addEventListener('click', () => { UI.view = 'cards'; re(); }); $('vT').addEventListener('click', () => { UI.view = 'table'; re(); });
+      el.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); if (e.target.closest('[data-rc],[data-us]')) return; openDrawer(b.dataset.open); }));
+      el.querySelectorAll('[data-rc]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); openEntry('rec', b.dataset.rc); })); el.querySelectorAll('[data-us]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); openEntry('use', b.dataset.us); }));
+      const addForm = () => { $('iForm').innerHTML = `<div class="card"><h3>New item</h3>${itemFields({ n: UI.addName || '', ps: 96, min: 2, lead: 45 }, 'n')}<div class="action-row"><button type="button" id="nAdd">Save item</button><button type="button" class="secondary" id="nCx">Cancel</button></div><div class="hint" id="nMsg"></div></div>`; UI.add = false; UI.addName = '';
+        $('nCx').addEventListener('click', () => $('iForm').innerHTML = ''); $('nAdd').addEventListener('click', () => { const v = readItem('n'); if (!v.n) { $('nMsg').textContent = 'Enter the item name.'; return; } if (D.products.some(p => p.n.toLowerCase() === v.n.toLowerCase())) { $('nMsg').textContent = 'This item already exists.'; return; } D.products.push(Object.assign({ id: uid(), u: now() }, v)); touchSave(); toast('Item added ✓'); itemsTab(); }); $('n_n').focus(); };
+      $('iAdd').addEventListener('click', addForm); if (UI.add) addForm();
+    }
+    const itemFields = (p, pre) => `<div class="grid4"><div class="field" style="grid-column:span 2"><label for="${pre}_n">Item name</label><input type="text" id="${pre}_n" value="${esc(p.n || '')}" placeholder="e.g. Dengue NS1 ELISA kit" /></div><div class="field"><label for="${pre}_cat">Category</label><input type="text" id="${pre}_cat" list="${pre}_cats" value="${esc(p.cat || '')}" placeholder="e.g. ELISA kits" /><datalist id="${pre}_cats">${[...new Set(S.D.products.map(x => x.cat).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join('')}</datalist></div><div class="field"><label for="${pre}_loc">Storage location</label><input type="text" id="${pre}_loc" value="${esc(p.loc || '')}" placeholder="e.g. Fridge 2" /></div><div class="field"><label for="${pre}_ps">Pack size (tests / pack)</label><input type="number" id="${pre}_ps" min="1" value="${N(p.ps) || 1}" /></div><div class="field"><label for="${pre}_min">Minimum quantity (packs)</label><input type="number" id="${pre}_min" min="0" step="any" value="${N(p.min)}" /></div><div class="field"><label for="${pre}_lead">Lead time (days)</label><input type="number" id="${pre}_lead" min="1" value="${N(p.lead) || 45}" /></div><div class="field"><label for="${pre}_cost">Cost per pack (₹)</label><input type="number" id="${pre}_cost" min="0" step="any" value="${N(p.cost) || ''}" placeholder="optional" /></div></div>`;
+    const readItem = pre => ({ n: $(pre + '_n').value.trim(), cat: $(pre + '_cat').value.trim(), loc: $(pre + '_loc').value.trim(), ps: Math.max(1, N($(pre + '_ps').value)), min: N($(pre + '_min').value), lead: Math.max(1, N($(pre + '_lead').value) || 45), cost: N($(pre + '_cost').value) });
+
+    /* ---- item detail drawer ---- */
+    function closeDrawer() { $('drw').style.display = 'none'; }
+    $('drwBg').addEventListener('click', closeDrawer);
+    function openDrawer(pid) {
+      const D = S.D, p = P(pid); if (!p) return; const m = master().find(x => x.p.id === pid), lots = lotInfo(todayS()).filter(x => x.r.p === pid && x.pend > 0 || (x.r.p === pid && x.days !== null && x.days >= -30)).sort((a, b) => (a.r.ex || '9').localeCompare(b.r.ex || '9')), tx = allTx().filter(x => x.p === pid).slice(0, 25), el = $('drwP');
+      el.innerHTML = `<div class="bar"><b style="font-size:1.2rem">${esc(p.n)}</b>${bdg(m.status)}<span class="grow"></span><button type="button" class="secondary" id="dX">✕ Close</button></div><div class="hint">${esc(p.cat || 'Uncategorised')}${p.loc ? ' · ' + esc(p.loc) : ''}</div>
+      <div class="mini"><div><small>Packs in stock</small><b>${packsTxt(m)}</b></div><div><small>Tests available</small><b>${inr(m.avail, 0)}</b></div><div><small>Days left</small><b>${leftTxt(m)}</b></div><div><small>Order by</small><b>${m.orderBy ? fd(m.orderBy) : '—'}</b></div><div><small>Suggested order</small><b>${inr(m.sugg, 0)} packs</b></div><div><small>Value</small><b>${m.val ? '₹ ' + inr(m.val, 0) : '—'}</b></div></div>
+      <div class="bar"><button type="button" id="dR">＋ Receive</button><button type="button" class="secondary" id="dU">− Use</button><button type="button" class="secondary" id="dE">! Discard</button><button type="button" class="secondary" id="dP">🖨 Item report</button></div>
+      <div class="card"><h3>Usage — last 12 months</h3>${bars(usageSeries(pid), mlabels())}</div>
+      <div class="card"><h3>Lots</h3>${tbl(['Lot', 'Received', '#r Packs', '#r Pending', 'Expiry', '#r Days', 'Status'], lots.map(x => [esc(x.r.lot || '—'), fd(x.r.d), inr(N(x.r.q), 2), inr(x.pend, 2), fd(x.r.ex) || '—', x.days === null ? '—' : x.days, lotBdg(x)]), 'No lots recorded yet.')}</div>
+      <div class="card"><h3>Recent history</h3><ul class="feed">${tx.map(x => `<li><span class="dot ${TYPE[x.k][2]}">${TYPE[x.k][1]}</span><div style="flex:1"><b>${TYPE[x.k][0]}</b> — ${txText(x)}<small>${fd(x.d)}${x.by ? ' · ' + esc(x.by) : ''}${x.r ? ' · ' + esc(x.r) : ''}</small></div><button type="button" class="secondary xb" data-edit="${x.k}|${x.id}">Edit</button></li>`).join('') || '<li class="hint">No history yet.</li>'}</ul></div>
+      <div class="card"><h3>Edit item</h3>${itemFields(p, 'd')}<div class="action-row"><button type="button" id="dS">Save changes</button><button type="button" class="secondary" id="dD" style="color:#991b1b;border-color:#fca5a5">Delete item</button></div><div class="hint" id="dMsg"></div></div>`;
+      $('drw').style.display = ''; el.scrollTop = 0; $('dX').addEventListener('click', closeDrawer);
+      $('dR').addEventListener('click', () => { closeDrawer(); openEntry('rec', pid); }); $('dU').addEventListener('click', () => { closeDrawer(); openEntry('use', pid); }); $('dE').addEventListener('click', () => { closeDrawer(); openEntry('exp', pid); });
+      $('dP').addEventListener('click', () => { closeDrawer(); UI.rep.kind = 'item'; UI.rep.prod = pid; UI.rep.per = 'year'; UI.rep.ref = todayS(); setTab('rep'); });
+      el.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => { const [k, id] = b.dataset.edit.split('|'); closeDrawer(); openEntry(k, pid, id); }));
+      $('dS').addEventListener('click', () => { const v = readItem('d'); if (!v.n) { $('dMsg').textContent = 'Enter the item name.'; return; } Object.assign(p, v, { u: now() }); touchSave(); toast('Saved ✓'); openDrawer(pid); renderTab(); });
+      $('dD').addEventListener('click', () => { if (['rec', 'use', 'exp', 'open'].some(k => D[k].some(x => x.p === pid))) { alert('This item has stock entries, so it cannot be deleted. (Close old years in Settings to clear old entries first.)'); return; } if (!confirm('Delete “' + p.n + '”?')) return; D.products = D.products.filter(x => x.id !== pid); D.tomb[pid] = now(); touchSave(); closeDrawer(); renderTab(); });
+    }
+
+    /* ---- new entry form ---- */
+    function entryTab() {
+      const D = S.D, el = $('panel-entry'), E = UI.ent = UI.ent || { type: 'rec', p: '', id: null };
+      if (!D.products.length) { el.innerHTML = '<div class="card"><h3>No items yet</h3><p class="hint">Add your items first, then come back to record stock.</p><button type="button" id="goI">+ Add an item</button></div>'; $('goI').addEventListener('click', () => { UI.add = true; setTab('items'); }); return; }
+      const ed = E.id ? D[E.type].find(x => x.id === E.id) : null; if (ed) E.p = ed.p;
+      const T = E.type, tl = { rec: 'Receive stock', use: 'Record usage', exp: 'Discard expired stock' };
+      const fld = (id, label, inner) => `<div class="field"><label for="${id}">${label}</label>${inner}</div>`;
+      el.innerHTML = `<div class="form"><div class="seg2" id="eT">${['rec', 'use', 'exp'].map(k => `<button type="button" class="${k} ${T === k ? 'on' : ''}" data-t="${k}" ${ed && ed ? 'disabled' : ''}>${{ rec: '＋ Received', use: '− Used', exp: '! Expired' }[k]}</button>`).join('')}</div>
+      <div class="card"><h3 style="margin-top:0">${ed ? 'Edit entry' : tl[T]}</h3>
+      <div class="field combo"><label for="e_pq">Item <small class="hint">— start typing the name</small></label><input type="text" id="e_pq" autocomplete="off" placeholder="🔍 Search item…" /><div class="cbl" id="e_pl" style="display:none"></div></div>
+      <div class="info" id="e_info"></div>
+      <div class="grid4">${fld('e_d', 'Date', '<input type="date" id="e_d" />')}
+      ${T === 'use' ? fld('e_t', 'Tests used', '<input type="number" id="e_t" min="0" step="any" inputmode="decimal" />') + fld('e_c', 'Controls used', '<input type="number" id="e_c" min="0" step="any" inputmode="decimal" value="0" />') : fld('e_q', T === 'rec' ? 'Packs received' : 'Packs expired', '<input type="number" id="e_q" min="0" step="any" inputmode="decimal" />')}
+      ${T === 'rec' ? fld('e_lot', 'Lot number', '<input type="text" id="e_lot" list="e_lots" />') + fld('e_ex', 'Expiry date', '<input type="date" id="e_ex" />') : ''}${T === 'exp' ? fld('e_lot', 'Lot number', '<input type="text" id="e_lot" list="e_lots" />') : ''}</div>
+      <datalist id="e_lots"></datalist>
+      ${fld('e_r', T === 'exp' ? 'Reason / remarks' : 'Remarks (optional)', '<input type="text" id="e_r" />')}
+      <div class="pvw" id="e_pv"></div><div class="note err" id="e_err" style="display:none"></div>
+      <div class="action-row"><button type="button" id="e_save">${ed ? 'Update entry' : 'Save'}</button>${ed ? '<button type="button" class="secondary" id="e_cx">Cancel</button><button type="button" class="secondary" id="e_del" style="color:#991b1b;border-color:#fca5a5">Delete</button>' : '<button type="button" class="secondary" id="e_more">Save &amp; add another</button>'}</div></div></div>`;
+      const g = id => $(id) ? $(id).value : '', setv = (id, v) => { if ($(id)) $(id).value = v === undefined || v === null ? '' : v; };
+      const pid = () => E.p, M0 = () => master();
+      function info() {
+        const inf = $('e_info'), p = P(pid()); if (!p) { inf.style.display = 'none'; $('e_pv').style.display = 'none'; return; }
+        const m = M0().find(x => x.p.id === p.id), lots = lotInfo(todayS()).filter(x => x.r.p === p.id), pend = lots.filter(x => x.pend > 0).sort((a, b) => (a.r.ex || '9').localeCompare(b.r.ex || '9')), lastR = D.rec.filter(r => r.p === p.id).sort((a, b) => b.d.localeCompare(a.d))[0];
+        let extra = ''; if (T === 'rec' && lastR) extra = `<span>Last received: <b>${fd(lastR.d)}</b>${lastR.lot ? ' · lot ' + esc(lastR.lot) : ''}</span>`; if (T === 'use' && pend[0]) extra = `<span>Use first (FIFO): <b>lot ${esc(pend[0].r.lot || '—')}</b>${pend[0].r.ex ? ' · exp ' + fd(pend[0].r.ex) : ''}</span>`;
+        if (T === 'exp') extra = pend.length ? '<span>Lots in stock: ' + pend.map(x => `<a href="#" data-lot="${esc(x.r.lot || '')}" data-q="${x.pend}">${esc(x.r.lot || '—')} (${inr(x.pend, 2)} packs${x.days !== null && x.days < 0 ? ', expired' : ''})</a>`).join(', ') + '</span>' : '<span>No lots pending.</span>';
+        inf.innerHTML = `<div class="r"><span>In stock: <b>${packsTxt(m)} packs</b> (${inr(m.avail, 0)} tests)</span><span>Pack size: <b>${inr(m.ps, 0)} tests</b></span><span>Minimum: <b>${inr(m.min, 2)}</b></span><span>${bdg(m.status)}</span>${extra}</div>`; inf.style.display = '';
+        $('e_lots').innerHTML = [...new Set(D.rec.filter(r => r.p === p.id).map(r => r.lot).filter(Boolean))].map(l => `<option value="${esc(l)}">`).join('');
+        inf.querySelectorAll('[data-lot]').forEach(a => a.addEventListener('click', ev => { ev.preventDefault(); setv('e_lot', a.dataset.lot); setv('e_q', a.dataset.q); if (!g('e_r')) setv('e_r', 'Expired'); pv(); }));
+        pv();
+      }
+      function pv() {
+        const box = $('e_pv'), p = P(pid()); if (!p) { box.style.display = 'none'; return; } const m = M0().find(x => x.p.id === p.id), ps = m.ps; let delta = 0;
+        if (T === 'rec') delta = N(g('e_q')); else if (T === 'exp') delta = -N(g('e_q')); else delta = -(N(g('e_t')) + N(g('e_c'))) / ps;
+        if (ed) { const o = ed; delta -= T === 'rec' ? N(o.q) : T === 'exp' ? -N(o.q) : -(N(o.t) + N(o.c)) / ps; }
+        if (!delta) { box.style.display = 'none'; return; } const after = m.packs + delta; box.style.display = ''; box.className = 'pvw ' + (after < 0 ? 'r' : after < m.min ? 'a' : 'g');
+        box.textContent = `${T === 'use' ? 'This uses ' + inr(-delta, 2) + ' pack(s). ' : ''}Stock after saving: ${inr(m.packs, 2)} → ${inr(after, 2)} packs${after < 0 ? ' — more than you have in stock!' : after < m.min ? ' — below the minimum' : ''}`;
+      }
+      const q = $('e_pq'), lst = $('e_pl'); let hi = 0, shown = [];
+      function showList() { const s = q.value.trim().toLowerCase(), M = M0(); shown = M.filter(m => !s || (m.p.n + ' ' + (m.p.cat || '')).toLowerCase().includes(s)).slice(0, 8); hi = 0;
+        lst.innerHTML = shown.map((m, i) => `<div class="cbo ${i === 0 ? 'on' : ''}" data-i="${i}"><span><b>${esc(m.p.n)}</b>${m.p.cat ? '<small> · ' + esc(m.p.cat) + '</small>' : ''}</span><small>${packsTxt(m)} packs · ${m.status === 'OK' ? 'OK' : m.status}</small></div>`).join('') + (s && !M.some(m => m.p.n.toLowerCase() === s) ? `<div class="cbo" data-new="1"><span>＋ Add “<b>${esc(q.value.trim())}</b>” as a new item</span></div>` : ''); lst.style.display = lst.innerHTML ? '' : 'none';
+        lst.querySelectorAll('.cbo').forEach(o => o.addEventListener('mousedown', ev => { ev.preventDefault(); pick(o); })); }
+      function pick(o) { if (o.dataset.new) { UI.addName = q.value.trim(); UI.add = true; setTab('items'); return; } const m = shown[+o.dataset.i]; E.p = m.p.id; q.value = m.p.n; lst.style.display = 'none'; info(); const nx = $('e_q') || $('e_t'); if (nx) nx.focus(); }
+      q.addEventListener('input', () => { E.p = ''; showList(); info(); }); q.addEventListener('focus', showList); q.addEventListener('blur', () => setTimeout(() => lst.style.display = 'none', 120));
+      q.addEventListener('keydown', ev => { const os = [...lst.querySelectorAll('.cbo')]; if (!os.length) return; if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); hi = (hi + (ev.key === 'ArrowDown' ? 1 : os.length - 1)) % os.length; os.forEach((o, i) => o.classList.toggle('on', i === hi)); } else if (ev.key === 'Enter') { ev.preventDefault(); pick(os[hi]); } });
+      el.querySelectorAll('#eT [data-t]').forEach(b => b.addEventListener('click', () => { E.type = b.dataset.t; E.lot = ''; entryTab(); }));
+      ['e_d', 'e_q', 'e_t', 'e_c'].forEach(id => $(id) && $(id).addEventListener('input', pv));
+      if (ed) { setv('e_d', ed.d); ['q', 't', 'c', 'lot', 'ex', 'r'].forEach(k => setv('e_' + k, ed[k])); q.value = pn(ed.p); } else { setv('e_d', E.d || todayS()); if (E.p) q.value = pn(E.p); if (E.lot !== undefined && E.lot !== '' && T === 'exp') { setv('e_lot', E.lot); const l = lotInfo(todayS()).find(x => x.r.p === E.p && (x.r.lot || '') === E.lot); if (l) setv('e_q', l.pend); setv('e_r', 'Expired'); } }
+      info(); if (!E.p && !ed) setTimeout(() => q.focus(), 50);
+      function save(more) {
+        const err = m => { $('e_err').textContent = m; $('e_err').style.display = ''; };
+        if (!P(pid())) return err('Choose an item from the list (type its name and pick it).'); if (!g('e_d')) return err('Enter the date.');
+        if (T === 'use' ? !(N(g('e_t')) + N(g('e_c')) > 0) : !(N(g('e_q')) > 0)) return err('Enter a quantity greater than zero.');
+        if (T === 'rec' && !g('e_ex') && !confirm('No expiry date entered. Save anyway? (Expiry alerts will not work for this lot.)')) return; if (T === 'exp' && !g('e_lot').trim() && !confirm('No lot number entered. Save anyway?')) return;
+        const box = $('e_pv'); if (box.classList.contains('r') && box.style.display !== 'none' && !confirm('This is more than the stock available. Save anyway?')) return;
+        const it = ed || { id: uid() }; it.p = pid(); it.d = g('e_d'); it.r = g('e_r').trim(); if (T === 'use') { it.t = N(g('e_t')); it.c = N(g('e_c')); } else { it.q = N(g('e_q')); it.lot = g('e_lot').trim(); if (T === 'rec') it.ex = g('e_ex'); } it.u = now(); it.by = me(); if (!ed) D[T].push(it);
+        touchSave(); toast('Saved ✓'); if (ed) { UI.ent = null; setTab('ledger'); } else if (more) { UI.ent = { type: T, p: '', id: null, d: it.d }; entryTab(); } else { UI.ent = { type: T, p: it.p, id: null, d: it.d }; entryTab(); }
+      }
+      $('e_save').addEventListener('click', () => save(false)); if ($('e_more')) $('e_more').addEventListener('click', () => save(true));
+      if ($('e_cx')) $('e_cx').addEventListener('click', () => { UI.ent = null; setTab('ledger'); }); if ($('e_del')) $('e_del').addEventListener('click', () => { if (!confirm('Delete this entry?')) return; D[T] = D[T].filter(x => x.id !== ed.id); D.tomb[ed.id] = now(); touchSave(); toast('Deleted'); UI.ent = null; setTab('ledger'); });
+      el.querySelectorAll('input').forEach(i => i.addEventListener('keydown', ev => { if (ev.key === 'Enter' && i.id !== 'e_pq') save(false); }));
+    }
+    $('fab').addEventListener('click', () => openEntry(UI.ent && !UI.ent.id ? UI.ent.type : 'rec'));
+
+    /* ---- ledger ---- */
+    function ledgerTab() {
+      const D = S.D, el = $('panel-ledger'), F = UI.f.led = UI.f.led || { q: '', t: 'all', p: '', y: '' }; let rows = allTx();
+      const years = [...new Set(rows.map(x => x.d.slice(0, 4)))].sort().reverse();
+      rows = rows.filter(x => (F.t === 'all' || x.k === F.t) && (!F.p || x.p === F.p) && (!F.y || x.d.slice(0, 4) === F.y) && (!F.q || (pn(x.p) + ' ' + (x.lot || '') + ' ' + (x.r || '')).toLowerCase().includes(F.q.toLowerCase())));
+      const total = rows.length; rows = rows.slice(0, UI.all ? 5000 : 200); const chip = (v, l) => `<button type="button" class="chp ${F.t === v ? 'on' : ''}" data-t="${v}">${l}</button>`;
+      el.innerHTML = `<div class="tb"><input type="search" id="lQ" placeholder="🔍 Search item, lot, remarks" value="${esc(F.q)}" /><select id="lP"><option value="">All items</option>${D.products.map(p => `<option value="${p.id}" ${F.p === p.id ? 'selected' : ''}>${esc(p.n)}</option>`).join('')}</select><select id="lY"><option value="">All years</option>${years.map(y => `<option ${F.y === y ? 'selected' : ''}>${y}</option>`).join('')}</select><button type="button" id="lNew">＋ New entry</button></div>
+      <div class="chips" style="margin-bottom:12px">${chip('all', 'All')}${chip('rec', 'Received')}${chip('use', 'Used')}${chip('exp', 'Expired')}</div>
+      ${tbl(['Date', 'Type', 'Item', 'Quantity', 'Lot / expiry', 'Remarks', 'Updated', ''], rows.map(x => [fd(x.d), `<span class="bd ${TYPE[x.k][2]}">${TYPE[x.k][0]}</span>`, esc(pn(x.p)), txText(x).replace(/ · lot .*/, ''), x.k === 'rec' ? esc(x.lot || '—') + (x.ex ? '<small>exp ' + fd(x.ex) + '</small>' : '') : x.k === 'exp' ? esc(x.lot || '—') : '', esc(x.r || ''), fdt(x.u) + (x.by ? '<small>' + esc(x.by) + '</small>' : ''), `<button type="button" class="secondary xb" data-e="${x.k}|${x.id}">Edit</button>`]), 'No entries yet. Use “New entry” to record received, used or expired stock.')}${total > rows.length ? `<p class="hint">Showing the latest ${rows.length} of ${total}. <a href="#" id="lAll">Show all</a></p>` : ''}`;
+      $('lQ').addEventListener('input', e => { F.q = e.target.value; const p = e.target.selectionStart; ledgerTab(); const q = $('lQ'); q.focus(); q.setSelectionRange(p, p); }); $('lP').addEventListener('change', e => { F.p = e.target.value; ledgerTab(); }); $('lY').addEventListener('change', e => { F.y = e.target.value; ledgerTab(); });
+      el.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => { F.t = b.dataset.t; ledgerTab(); })); $('lNew').addEventListener('click', () => openEntry('rec'));
+      el.querySelectorAll('[data-e]').forEach(b => b.addEventListener('click', () => { const [k, id] = b.dataset.e.split('|'); openEntry(k, '', id); })); if ($('lAll')) $('lAll').addEventListener('click', e => { e.preventDefault(); UI.all = true; ledgerTab(); });
+    }
+
+    /* ---------- Excel (.xlsx) writer ---------- */
+    const crcT = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+    const crc32 = u8 => { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = crcT[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+    function zipStore(files) {
+      const parts = [], cen = []; let off = 0; const w = (n, f) => { const b = new DataView(new ArrayBuffer(n)); f(b); return new Uint8Array(b.buffer); };
+      files.forEach(f => { const nm = enc.encode(f.name), data = enc.encode(f.data), c = crc32(data);
+        const lh = w(30, b => { b.setUint32(0, 0x04034b50, true); b.setUint16(4, 20, true); b.setUint16(6, 0x0800, true); b.setUint16(8, 0, true); b.setUint16(10, 0, true); b.setUint16(12, 33, true); b.setUint32(14, c, true); b.setUint32(18, data.length, true); b.setUint32(22, data.length, true); b.setUint16(26, nm.length, true); b.setUint16(28, 0, true); });
+        cen.push(w(46, b => { b.setUint32(0, 0x02014b50, true); b.setUint16(4, 20, true); b.setUint16(6, 20, true); b.setUint16(8, 0x0800, true); b.setUint16(10, 0, true); b.setUint16(12, 0, true); b.setUint16(14, 33, true); b.setUint32(16, c, true); b.setUint32(20, data.length, true); b.setUint32(24, data.length, true); b.setUint16(28, nm.length, true); b.setUint32(42, off, true); }), nm);
+        parts.push(lh, nm, data); off += 30 + nm.length + data.length; });
+      const cs = cen.reduce((t, x) => t + x.length, 0), end = w(22, b => { b.setUint32(0, 0x06054b50, true); b.setUint16(8, files.length, true); b.setUint16(10, files.length, true); b.setUint32(12, cs, true); b.setUint32(16, off, true); });
+      return new Blob([...parts, ...cen, end], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    }
+    const xe = s => String(s).replace(/[&<>"\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, c => c === '&' ? '&amp;' : c === '<' ? '&lt;' : c === '>' ? '&gt;' : c === '"' ? '&quot;' : '');
+    function xlsxBlob(sheets) {
+      const col = n => { let s = ''; n++; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
+      const names = []; const sx = sheets.map((sh, k) => { let nm = (sh.name || 'Sheet' + (k + 1)).replace(/[\\\/\?\*\[\]:]/g, ' ').slice(0, 31) || 'Sheet'; while (names.includes(nm)) nm = nm.slice(0, 28) + k; names.push(nm);
+        const rows = sh.rows.map((r, i) => `<row r="${i + 1}">${r.map((v, j) => { if (v === null || v === undefined || v === '') return ''; const ref = col(j) + (i + 1), st = (sh.head === i || sh.bold && sh.bold.includes(i)) ? ' s="1"' : ''; return typeof v === 'number' && isFinite(v) ? `<c r="${ref}"${st}><v>${v}</v></c>` : `<c r="${ref}"${st} t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c>`; }).join('')}</row>`).join('');
+        const widths = sh.rows.reduce((a, r) => { r.forEach((v, j) => a[j] = Math.min(60, Math.max(a[j] || 8, String(v === null || v === undefined ? '' : v).length + 2))); return a; }, []);
+        return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>${widths.map((w, j) => `<col min="${j + 1}" max="${j + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rows}</sheetData></worksheet>`; });
+      const files = [
+        { name: '[Content_Types].xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sx.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>` },
+        { name: '_rels/.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
+        { name: 'xl/workbook.xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${names.map((n, i) => `<sheet name="${xe(n)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>` },
+        { name: 'xl/_rels/workbook.xml.rels', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sx.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sx.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>` },
+        { name: 'xl/styles.xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE3F1FD"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs></styleSheet>' },
+        ...sx.map((x, i) => ({ name: `xl/worksheets/sheet${i + 1}.xml`, data: x }))];
+      return zipStore(files);
+    }
+    const download = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); };
+
+    /* ---------- reports ---------- */
+    function range(per, ref) {
+      const d = new Date(ref + 'T00:00:00Z'), y = d.getUTCFullYear(), m = d.getUTCMonth(), z = n => String(n).padStart(2, '0'), last = (yy, mm) => new Date(Date.UTC(yy, mm + 1, 0)).getUTCDate();
+      if (per === 'week') { const wd = (d.getUTCDay() + 6) % 7, a = addD(ref, -wd); return [a, addD(a, 6)]; }
+      if (per === 'month') return [`${y}-${z(m + 1)}-01`, `${y}-${z(m + 1)}-${last(y, m)}`];
+      if (per === 'quarter') { const q = Math.floor(m / 3) * 3; return [`${y}-${z(q + 1)}-01`, `${y}-${z(q + 3)}-${last(y, q + 2)}`]; }
+      if (per === 'half') { const h = m < 6 ? 0 : 6; return [`${y}-${z(h + 1)}-01`, `${y}-${z(h + 6)}-${last(y, h + 5)}`]; }
+      return [`${y}-01-01`, `${y}-12-31`];
+    }
+    const PERN = { week: 'Weekly', month: 'Monthly', quarter: 'Quarterly', half: 'Half-yearly', year: 'Yearly', custom: 'Custom' };
+    function buildReport() {
+      const R = UI.rep, D = S.D, td = todayS(); let from = R.from, to = R.to, ref = R.ref || td;
+      if (R.kind !== 'master' && R.per !== 'custom') [from, to] = range(R.per, ref);
+      if (R.kind !== 'master' && (!from || !to || from > to)) return { err: 'Choose a valid period.' };
+      const meta = { title: R.kind === 'master' ? 'Stock master — remaining stock' : R.kind === 'item' ? 'Item report — ' + (P(R.prod) ? P(R.prod).n : '') : PERN[R.per] + ' stock report', sub: R.kind === 'master' ? 'As of ' + fd(td) : fd(from) + ' to ' + fd(to) };
+      const secs = [], M = master(R.kind === 'master' ? td : (to < td ? to : td));
+      const ps = id => N((P(id) || {}).ps) || 1, inP = (x, a, b) => x.d >= a && x.d <= b;
+      if (R.kind === 'master') {
+        secs.push({ title: 'Stock master', heads: ['Sr', 'Product', 'Packs in stock', 'Pack size (tests)', 'Available tests', 'Minimum qty', 'Status', 'Est. days left', 'Suggested reorder (packs)', 'Order by', 'Seasonal risk', 'Last received'], rows: M.map(m => [m.i, m.p.n, +m.packs.toFixed(2), m.ps, Math.round(m.avail), m.min, m.status, m.left === null ? '' : Math.round(m.left), m.sugg, fd(m.orderBy), m.risk, fd(m.rc)]) });
+        if (R.extra) secs.push({ title: 'Lot-wise stock (packs not yet discarded)', heads: ['Product', 'Lot', 'Received', 'Packs received', 'Packs pending', 'Expiry', 'Days left', 'Status'], rows: lotInfo(td).filter(x => x.pend > 0).sort((a, b) => (a.r.ex || '9').localeCompare(b.r.ex || '9')).map(x => [pn(x.r.p), x.r.lot || '', fd(x.r.d), N(x.r.q), +x.pend.toFixed(2), fd(x.r.ex), x.days === null ? '' : x.days, { ok: 'OK', x90: 'Expiring ≤ 90 d', x30: 'Expiring ≤ 30 d', exp: 'EXPIRED', n: 'No expiry' }[x.st] || '']) });
+      } else if (from <= (D.floor || '')) {
+        secs.push({ title: 'Closed years', note: 'This period overlaps data that was closed on ' + fd(D.floor) + '. Entry-level data is no longer kept; the year-end summaries are shown instead.', heads: ['Year', 'Product', 'Opening (tests)', 'Received (packs)', 'Used (tests)', 'Expired (packs)', 'Closing (tests)'], rows: D.closed.sort((a, b) => a.y - b.y).flatMap(c => c.rows.map(r => [c.y, r.n, Math.round(r.open), r.rec, Math.round(r.use), r.exp, Math.round(r.close)])) });
+      } else if (R.kind === 'item') {
+        const p = P(R.prod); if (!p) return { err: 'Choose a product.' };
+        const rcv = D.rec.filter(x => x.p === p.id && inP(x, from, to)), use = D.use.filter(x => x.p === p.id && inP(x, from, to)), exp = D.exp.filter(x => x.p === p.id && inP(x, from, to));
+        const op = stockAt(p.id, addD(from, -1)), cl = stockAt(p.id, to), usedT = use.reduce((t, x) => t + N(x.t) + N(x.c), 0), rq = rcv.reduce((t, x) => t + N(x.q), 0), eq = exp.reduce((t, x) => t + N(x.q), 0), mm = M.find(x => x.p.id === p.id);
+        secs.push({ title: 'Summary — ' + p.n, heads: ['Opening (packs)', 'Received (packs)', 'Used (tests incl. controls)', 'Used (packs)', 'Expired (packs)', 'Closing (packs)', 'Closing (tests)', 'Pack size', 'Minimum qty', 'Est. days left', 'Order by'], rows: [[+(op / ps(p.id)).toFixed(2), rq, usedT, +(usedT / ps(p.id)).toFixed(2), eq, +(cl / ps(p.id)).toFixed(2), Math.round(cl), ps(p.id), N(p.min), mm && mm.left !== null ? Math.round(mm.left) : '', mm ? fd(mm.orderBy) : '']] });
+        const months = []; for (let d = from.slice(0, 7); d <= to.slice(0, 7); d = (+d.slice(5) === 12 ? (+d.slice(0, 4) + 1) + '-01' : d.slice(0, 5) + String(+d.slice(5) + 1).padStart(2, '0'))) months.push(d);
+        secs.push({ title: 'Month-wise usage', heads: ['Month', 'Tests used (incl. controls)', 'Packs received', 'Packs expired'], rows: months.map(mo => [MON[+mo.slice(5) - 1] + ' ' + mo.slice(0, 4), use.filter(x => x.d.slice(0, 7) === mo).reduce((t, x) => t + N(x.t) + N(x.c), 0), rcv.filter(x => x.d.slice(0, 7) === mo).reduce((t, x) => t + N(x.q), 0), exp.filter(x => x.d.slice(0, 7) === mo).reduce((t, x) => t + N(x.q), 0)]), chart: true });
+        secs.push({ title: 'Received', heads: ['Date', 'Packs', 'Lot', 'Expiry', 'Remarks'], rows: rcv.sort((a, b) => a.d.localeCompare(b.d)).map(x => [fd(x.d), N(x.q), x.lot || '', fd(x.ex), x.r || '']) });
+        secs.push({ title: 'Usage', heads: ['Date', 'Tests', 'Controls', 'Remarks'], rows: use.sort((a, b) => a.d.localeCompare(b.d)).map(x => [fd(x.d), N(x.t), N(x.c), x.r || '']) });
+        secs.push({ title: 'Expired / discarded', heads: ['Date', 'Lot', 'Packs', 'Reason'], rows: exp.sort((a, b) => a.d.localeCompare(b.d)).map(x => [fd(x.d), x.lot || '', N(x.q), x.r || '']) });
+      } else {
+        const rows = D.products.map((p, i) => { const q = ps(p.id), rcv = D.rec.filter(x => x.p === p.id && inP(x, from, to)).reduce((t, x) => t + N(x.q), 0), us = D.use.filter(x => x.p === p.id && inP(x, from, to)).reduce((t, x) => t + N(x.t) + N(x.c), 0), ex = D.exp.filter(x => x.p === p.id && inP(x, from, to)).reduce((t, x) => t + N(x.q), 0), op = stockAt(p.id, addD(from, -1)) / q, cl = stockAt(p.id, to) / q, m = M.find(x => x.p.id === p.id);
+          return [i + 1, p.n, +op.toFixed(2), rcv, us, +(us / q).toFixed(2), ex, +cl.toFixed(2), N(p.min), cl <= 0 ? 'OUT' : cl < N(p.min) ? 'LOW' : 'OK', m && m.left !== null ? Math.round(m.left) : '']; });
+        secs.push({ title: 'Stock movement', heads: ['Sr', 'Product', 'Opening (packs)', 'Received (packs)', 'Used (tests)', 'Used (packs)', 'Expired (packs)', 'Closing (packs)', 'Minimum qty', 'Status', 'Est. days left'], rows });
+        if (R.extra) {
+          secs.push({ title: 'Received entries', heads: ['Date', 'Product', 'Packs', 'Lot', 'Expiry', 'Remarks'], rows: D.rec.filter(x => inP(x, from, to)).sort((a, b) => a.d.localeCompare(b.d)).map(x => [fd(x.d), pn(x.p), N(x.q), x.lot || '', fd(x.ex), x.r || '']) });
+          secs.push({ title: 'Usage entries', heads: ['Date', 'Product', 'Tests', 'Controls', 'Remarks'], rows: D.use.filter(x => inP(x, from, to)).sort((a, b) => a.d.localeCompare(b.d)).map(x => [fd(x.d), pn(x.p), N(x.t), N(x.c), x.r || '']) });
+          secs.push({ title: 'Expired / discarded entries', heads: ['Date', 'Product', 'Lot', 'Packs', 'Reason'], rows: D.exp.filter(x => inP(x, from, to)).sort((a, b) => a.d.localeCompare(b.d)).map(x => [fd(x.d), pn(x.p), x.lot || '', N(x.q), x.r || '']) });
+        }
+      }
+      if (R.alerts && R.kind !== 'master') {
+        const L = lotInfo(td), low = master(td).filter(m => m.status !== 'OK');
+        secs.push({ title: 'Alerts as of ' + fd(td) + ' — low stock', heads: ['Product', 'Packs in stock', 'Minimum qty', 'Status'], rows: low.map(m => [m.p.n, +m.packs.toFixed(2), m.min, m.status]) });
+        secs.push({ title: 'Alerts as of ' + fd(td) + ' — expired / expiring lots', heads: ['Product', 'Lot', 'Expiry', 'Days left', 'Packs pending'], rows: L.filter(x => x.pend > 0 && ['exp', 'x30', 'x90'].includes(x.st)).sort((a, b) => a.days - b.days).map(x => [pn(x.r.p), x.r.lot || '', fd(x.r.ex), x.days, +x.pend.toFixed(2)]) });
+      }
+      return { meta, secs };
+    }
+    const cellH = v => typeof v === 'number' ? inr(v, 2) : esc(v === null || v === undefined ? '' : v);
+    function reportHtml(rep) {
+      const bars = s => { const mx = Math.max(1, ...s.rows.map(r => r[1])), W = 560, H = 120, bw = W / Math.max(1, s.rows.length); return `<svg viewBox="0 0 ${W} ${H + 22}" style="width:100%;max-width:560px;height:auto">${s.rows.map((r, i) => `<rect x="${i * bw + 4}" y="${H - r[1] / mx * H}" width="${bw - 8}" height="${r[1] / mx * H}" fill="var(--accent)" rx="3"/><text x="${i * bw + bw / 2}" y="${H + 14}" font-size="10" text-anchor="middle">${esc(r[0].slice(0, 3))}</text><text x="${i * bw + bw / 2}" y="${H - r[1] / mx * H - 3}" font-size="9" text-anchor="middle">${inr(r[1], 0)}</text>`).join('')}</svg>`; };
+      return `<div class="ph"><img src="../icons/icon-192.png" alt=""><div><div class="a">${esc(S.name.toUpperCase())} · STOCK &amp; INVENTORY</div><div class="t">${esc(rep.meta.title)}</div></div><div class="m">${esc(rep.meta.sub)}<br>Generated ${fdt(now())}${me() ? ' · ' + esc(me()) : ''}</div></div>` +
+        rep.secs.map(s => `<h3>${esc(s.title)}</h3>${s.note ? `<p class="hint">${esc(s.note)}</p>` : ''}${s.rows.length ? `<table><thead><tr>${s.heads.map((h, j) => `<th class="${typeof s.rows[0][j] === 'number' ? 'num' : ''}">${esc(h)}</th>`).join('')}</tr></thead><tbody>${s.rows.map(r => `<tr>${r.map(c => `<td class="${typeof c === 'number' ? 'num' : ''}">${cellH(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>${s.chart ? bars(s) : ''}` : '<p class="hint">Nothing to show.</p>'}`).join('') + `<div class="sg"><div>Prepared by</div><div>Verified by</div></div>`;
+    }
+    function repTab() {
+      const R = UI.rep, D = S.D; if (!R.ref) R.ref = todayS(); if (!R.from) { R.from = addD(todayS(), -30); R.to = todayS(); }
+      const pr = R.kind !== 'master';
+      $('panel-rep').innerHTML = `<div class="grid4"><div class="field"><label for="rK">Report</label><select id="rK"><option value="master" ${R.kind === 'master' ? 'selected' : ''}>Stock master (remaining stock now)</option><option value="period" ${R.kind === 'period' ? 'selected' : ''}>Period report — all items</option><option value="item" ${R.kind === 'item' ? 'selected' : ''}>Item report — one product</option></select></div>
+        ${R.kind === 'item' ? `<div class="field"><label for="rI">Product</label><select id="rI"><option value="">— choose —</option>${D.products.map(p => `<option value="${p.id}" ${R.prod === p.id ? 'selected' : ''}>${esc(p.n)}</option>`).join('')}</select></div>` : ''}
+        ${pr ? `<div class="field"><label for="rP">Period</label><select id="rP">${Object.entries(PERN).map(([k, v]) => `<option value="${k}" ${R.per === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>${R.per === 'custom' ? `<div class="field"><label for="rF">From</label><input type="date" id="rF" value="${R.from}"></div><div class="field"><label for="rT">To</label><input type="date" id="rT" value="${R.to}"></div>` : `<div class="field"><label for="rR">Period containing the date</label><input type="date" id="rR" value="${R.ref}"></div>`}` : ''}</div>
+        <div class="bar" style="margin-top:8px">${R.kind === 'item' ? '' : `<label class="ck"><input type="checkbox" id="rX" ${R.extra ? 'checked' : ''}> Include additional data in the PDF / Excel (${R.kind === 'master' ? 'lot-wise stock with expiry' : 'all received, usage and expired entries of the period'})</label>`}${pr ? `<label class="ck"><input type="checkbox" id="rA" ${R.alerts ? 'checked' : ''}> Include low-stock and expiry alerts</label>` : ''}</div>
+        <div class="action-row"><button type="button" id="rPrint">🖨 Print / Save as PDF</button><button type="button" class="secondary" id="rXls">⬇ Download Excel</button></div><div id="rMsg" class="hint"></div><div class="pv rp" id="rPv"></div>`;
+      const sync = () => { const rep = buildReport(); $('rPv').innerHTML = rep.err ? `<p class="hint">${esc(rep.err)}</p>` : reportHtml(rep); return rep; };
+      const bind = (id, k, ev = 'change') => $(id) && $(id).addEventListener(ev, e => { R[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; if (['kind', 'per', 'prod'].includes(k)) repTab(); else sync(); });
+      bind('rK', 'kind'); bind('rI', 'prod'); bind('rP', 'per'); bind('rF', 'from'); bind('rT', 'to'); bind('rR', 'ref'); bind('rX', 'extra'); bind('rA', 'alerts');
+      const rep0 = sync();
+      $('rPrint').addEventListener('click', () => { const rep = buildReport(); if (rep.err) { $('rMsg').textContent = rep.err; return; } $('pr').innerHTML = reportHtml(rep); window.print(); });
+      $('rXls').addEventListener('click', () => { const rep = buildReport(); if (rep.err) { $('rMsg').textContent = rep.err; return; } const sheets = rep.secs.filter(s => s.rows.length).map((s, i) => ({ name: i === 0 ? 'Summary' : s.title, head: 2, rows: [[rep.meta.title + ' — ' + S.name], [rep.meta.sub + ' · generated ' + fdt(now())], s.heads, ...s.rows] })); if (!sheets.length) sheets.push({ name: 'Summary', rows: [['No data']] }); download(xlsxBlob(sheets), ('inventory_' + S.name + '_' + (UI.rep.kind) + '_' + todayS()).replace(/[^\w\-]+/g, '_') + '.xlsx'); });
+    }
+    window.addEventListener('afterprint', () => { if ($('pr')) $('pr').innerHTML = ''; });
+
+    /* ---------- settings: storage, year close, passcode ---------- */
+    function fullBackup() {
+      const D = S.D, sh = [{ name: 'Products', head: 0, rows: [['Product', 'Pack size', 'Min qty', 'Lead time'], ...D.products.map(p => [p.n, N(p.ps), N(p.min), N(p.lead)])] },
+        { name: 'Received', head: 0, rows: [['Date', 'Product', 'Packs', 'Lot', 'Expiry', 'Remarks'], ...D.rec.sort((a, b) => a.d.localeCompare(b.d)).map(x => [fd(x.d), pn(x.p), N(x.q), x.lot || '', fd(x.ex), x.r || ''])] },
+        { name: 'Usage', head: 0, rows: [['Date', 'Product', 'Tests', 'Controls', 'Remarks'], ...D.use.sort((a, b) => a.d.localeCompare(b.d)).map(x => [fd(x.d), pn(x.p), N(x.t), N(x.c), x.r || ''])] },
+        { name: 'Expired', head: 0, rows: [['Date', 'Product', 'Lot', 'Packs', 'Reason'], ...D.exp.sort((a, b) => a.d.localeCompare(b.d)).map(x => [fd(x.d), pn(x.p), x.lot || '', N(x.q), x.r || ''])] }];
+      return xlsxBlob(sh);
+    }
+    function yearClose(y) {
+      const D = S.D, cut = y + '-12-31', prev = (y - 1) + '-12-31', t0 = now(), keepRec = lotInfo(cut).filter(x => x.r.d <= cut && x.r.ex && x.r.ex > cut && x.pend > 0 && !x.r.keep && lotInfo(cut).length).map(x => x.r);
+      const rows = D.products.map(p => { const ps = N(p.ps) || 1, inY = x => x.d > prev && x.d <= cut, mon = Array(12).fill(0); D.use.filter(u => u.p === p.id && inY(u)).forEach(u => mon[+u.d.slice(5, 7) - 1] += N(u.t) + N(u.c));
+        return { p: p.id, n: p.n, ps, open: stockAt(p.id, prev), rec: D.rec.filter(x => x.p === p.id && inY(x)).reduce((t, x) => t + N(x.q), 0), use: mon.reduce((a, b) => a + b, 0), exp: D.exp.filter(x => x.p === p.id && inY(x)).reduce((t, x) => t + N(x.q), 0), close: stockAt(p.id, cut), mon }; });
+      const openNew = D.products.map(p => { const ps = N(p.ps) || 1, keepT = keepRec.filter(r => r.p === p.id).reduce((t, r) => t + N(r.q) * ps, 0), row = rows.find(r => r.p === p.id); return { id: uid(), p: p.id, d: cut, t: row.close - keepT, u: t0 }; }).filter(o => o.t !== 0);
+      D.open.filter(o => o.d <= cut).forEach(o => D.tomb[o.id] = t0); D.open = D.open.filter(o => o.d > cut).concat(openNew);
+      const keepIds = new Set(keepRec.map(r => r.id)); keepRec.forEach(r => { r.keep = 1; r.u = t0; });
+      const gone = ['rec', 'use', 'exp'].reduce((t, k) => { const before = D[k].length; D[k] = D[k].filter(x => x.d > cut || keepIds.has(x.id)); return t + before - D[k].length; }, 0);
+      D.closed = D.closed.filter(c => c.y !== y); D.closed.push({ id: uid(), y, rows, u: t0, at: t0, by: me() }); D.floor = cut > (D.floor || '') ? cut : D.floor; return gone;
+    }
+    function setTabSettings() {
+      const D = S.D, kb = S.kb || 0, pct = Math.min(100, kb / 1000 * 100), cnt = D.rec.length + D.use.length + D.exp.length, yNow = new Date().getFullYear();
+      const ys = [...new Set([...D.rec, ...D.use, ...D.exp].map(x => +x.d.slice(0, 4)))].filter(y => y < yNow && y > (D.floor ? +D.floor.slice(0, 4) : 0)).sort();
+      $('panel-set').innerHTML = `<h3 style="margin-top:0">Storage</h3><div class="stor"><i style="width:${pct}%"></i></div><p class="hint">${inr(cnt, 0)} entries · about ${inr(kb, 0)} KB of the 1,000 KB that one section can hold (encrypted and compressed). ${pct > 70 ? '<b style="color:#b45309">Getting full — please close an old year below.</b>' : 'Plenty of space left.'}</p>
+      <h3>Close a year (delete old data without breaking stock totals)</h3>
+      <p class="hint">Closing a year keeps its totals (opening, received, used, expired, closing stock and month-wise usage) as a yearly summary, carries the closing stock forward as an opening balance, keeps lots that have not expired yet, and deletes the old entries. Stock totals stay exactly the same.</p>
+      ${ys.length ? `<div class="grid4"><div class="field"><label for="ycY">Close all data up to 31 Dec of</label><select id="ycY">${ys.map(y => `<option>${y}</option>`).join('')}</select></div><label class="ck"><input type="checkbox" id="ycB" checked> Download an Excel backup first</label><button type="button" id="ycGo">Close year</button></div>` : `<p class="hint">No completed year with entries to close${D.floor ? ' (data up to ' + fd(D.floor) + ' is already closed)' : ''}.</p>`}
+      ${D.closed.length ? '<h3>Year-end summaries</h3>' + tbl(['Year', 'Product', '#r Opening (tests)', '#r Received (packs)', '#r Used (tests)', '#r Expired (packs)', '#r Closing (tests)'], D.closed.sort((a, b) => b.y - a.y).flatMap(c => c.rows.map(r => [c.y, esc(r.n), inr(r.open, 0), inr(r.rec, 2), inr(r.use, 0), inr(r.exp, 2), inr(r.close, 0)])), '') : ''}
+      <h3>Backup</h3><div class="action-row"><button type="button" class="secondary" id="bk">⬇ Download all entries (Excel)</button></div>
+      <h3>Passcode & section</h3>
+      <div class="grid4"><div class="field"><label for="pcO">Current passcode</label><input type="password" id="pcO" inputmode="numeric" maxlength="6" autocomplete="off"></div><div class="field"><label for="pcN">New 6-digit passcode</label><input type="password" id="pcN" inputmode="numeric" maxlength="6" autocomplete="new-password"></div><div class="field"><label for="pcN2">Repeat new passcode</label><input type="password" id="pcN2" inputmode="numeric" maxlength="6" autocomplete="new-password"></div><button type="button" id="pcGo">Change passcode</button></div>
+      <div class="grid4" style="margin-top:8px"><div class="field"><label for="rnN">Section name</label><input type="text" id="rnN" value="${esc(S.name)}"></div><button type="button" class="secondary" id="rnGo">Rename</button><button type="button" class="secondary" id="dlGo" style="color:#991b1b;border-color:#fca5a5">Delete this section…</button></div><div class="note" id="stMsg" style="display:none"></div>`;
+      const msg = (t, c = '') => { const m = $('stMsg'); m.className = 'note ' + c; m.textContent = t; m.style.display = ''; };
+      if ($('ycGo')) $('ycGo').addEventListener('click', () => { const y = +$('ycY').value; if (!confirm(`Close all data up to 31-12-${y}?\n\nOld entries are deleted (totals are kept). This also applies on your other devices.`)) return; if ($('ycB').checked) download(fullBackup(), `inventory_backup_${S.name}_${todayS()}.xlsx`.replace(/[^\w.\-]+/g, '_')); const n = yearClose(y); touchSave(); renderTab(); alert(`Year ${y} closed. ${n} old entries removed; stock totals are unchanged.`); });
+      $('bk').addEventListener('click', () => download(fullBackup(), `inventory_backup_${S.name}_${todayS()}.xlsx`.replace(/[^\w.\-]+/g, '_')));
+      $('rnGo').addEventListener('click', () => { const nm = $('rnN').value.trim(); if (!nm) return; const it = IDX.list.find(x => x.id === S.id); it.name = nm; it.u = now(); IDX.savedAt = now(); S.name = nm; saveIdxLocal(); pushIdx(); $('mName').textContent = nm; msg('Renamed.', 'ok'); });
+      $('pcGo').addEventListener('click', async () => {
+        const o = $('pcO').value.trim(), a = $('pcN').value.trim(), b = $('pcN2').value.trim(); if (!/^\d{6}$/.test(a)) return msg('The new passcode must be exactly 6 digits.', 'err'); if (a !== b) return msg('The two new passcodes do not match.', 'err');
+        try { await decryptData(await deriveKey(o, unb64(S.salt)), VC.store.get('viro_inv_' + S.id, null)); } catch (e) { return msg('The current passcode is wrong.', 'err'); }
+        const salt = crypto.getRandomValues(new Uint8Array(16)); S.key = await deriveKey(a, salt); S.salt = b64(salt); const it = IDX.list.find(x => x.id === S.id); it.salt = S.salt; it.u = now(); IDX.savedAt = now(); saveIdxLocal(); await pushIdx(); await persist(); $('pcO').value = $('pcN').value = $('pcN2').value = ''; msg('Passcode changed. Others must use the new passcode from now on.', 'ok');
+      });
+      $('dlGo').addEventListener('click', async () => { const t = prompt('To delete the section “' + S.name + '” and ALL its stock data for everyone, type its name:'); if (t === null) return; if (t.trim() !== S.name) { msg('Name did not match — nothing deleted.', 'err'); return; } const id = S.id, it = IDX.list.find(x => x.id === id); it.del = true; it.u = now(); IDX.savedAt = now(); saveIdxLocal(); try { localStorage.removeItem('viro_inv_' + id); } catch (e) { /* ignore */ } await pushIdx(); const ref = VCAuth.docRef && VCAuth.docRef('inv_' + id); if (ref) VCAuth.fs.deleteDoc(ref).catch(() => {}); lock(); });
+    }
+
+    /* ---------- start ---------- */
+    if (!(window.crypto && crypto.subtle)) { $('secList').innerHTML = '<div class="note err">This page needs a secure (https) connection to use encryption.</div>'; $('addSec').style.display = 'none'; }
+    $('nsPin').addEventListener('input', e => e.target.value = e.target.value.replace(/\D/g, '')); $('nsPin2').addEventListener('input', e => e.target.value = e.target.value.replace(/\D/g, '')); $('lkPin').addEventListener('input', e => e.target.value = e.target.value.replace(/\D/g, ''));
+    renderSecs(); showV('vSec'); setSync('Saved on this device');
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js');
+  });
+  </script>
+</body>
+</html>
